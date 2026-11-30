@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAHAJ – Voice-First AI Companion & Caregiver Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF7F2',
+            beige: '#F2ECE1',
+            beigeDark: '#E6DEC8',
+            sage: '#4E7A65',
+            sageDark: '#3B5E4D',
+            sageLight: '#E4EDE8',
+            teal: '#3B7A7A',
+            tealLight: '#E1EFEF',
+            peach: '#E89F71',
+            peachLight: '#FBECE2',
+            charcoal: '#262A28',
+            charcoalMuted: '#575E5A',
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #262A28;
+      font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .mic-pulse-ring {
+      animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    @keyframes sound-wave {
+      0%, 100% { height: 8px; }
+      50% { height: 26px; }
+    }
+    .wave-bar {
+      animation: sound-wave 0.9s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    @keyframes gentle-bob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-bob {
+      animation: gentle-bob 2.6s ease-in-out infinite;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F2ECE1; }
+    ::-webkit-scrollbar-thumb { background: #C8BFA8; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sage/20">
+
+  <!-- TOP SYSTEM & MODE SWITCHER BAR -->
+  <header class="sticky top-0 z-40 bg-[#F2ECE1]/95 backdrop-blur border-b border-[#E6DEC8] px-3 sm:px-6 py-2.5 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-sage flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight text-charcoal">SAHAJ</span>
+            <span class="hidden sm:inline-block text-xs font-medium px-2 py-0.5 rounded-full bg-sageLight text-sageDark">सहज • Caring Companion</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center bg-cream p-1 rounded-2xl border border-[#E6DEC8] shadow-inner">
+        <button id="btn-mode-patient" onclick="switchAppMode('patient')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-sage text-white shadow-sm flex items-center gap-1.5">
+          <span>👵</span>
+          <span id="nav-patient-label">Patient Companion (Asha)</span>
+        </button>
+        <button id="btn-mode-caregiver" onclick="switchAppMode('caregiver')" class="relative px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-charcoalMuted hover:text-charcoal flex items-center gap-1.5">
+          <span>🩺</span>
+          <span>Caregiver Dashboard</span>
+          <span id="caregiver-alert-badge" class="hidden ml-1 px-1.5 py-0.2 text-[11px] font-extrabold rounded-full bg-peach text-white animate-bounce">1</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select id="global-lang-select" onchange="changeLanguage(this.value)" aria-label="Preferred Language" class="bg-cream border border-[#E6DEC8] text-charcoal text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-sage">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="mr">मराठी (Marathi)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+          <option value="bn">বাংলা (Bengali)</option>
+        </select>
+
+        <button id="btn-offline-toggle" onclick="toggleOfflineMode()" title="Simulate Offline / Online Connectivity" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 bg-sageLight border-sage/30 text-sageDark">
+          <span id="offline-dot" class="w-2 h-2 rounded-full bg-sage"></span>
+          <span id="offline-label">Online</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- OFFLINE BANNER -->
+  <div id="offline-banner" class="hidden bg-peachLight border-b border-peach/40 px-4 py-2 text-center text-xs sm:text-sm font-semibold text-charcoal">
+    ⚠️ Offline Mode Active: Local personal memories, family photos, and scheduled reminders continue working safely. Remote caregiver alerts will queue until reconnected.
+  </div>
+
+  <!-- MAIN APPLICATION CONTAINER -->
+  <main id="app-root" class="flex-1 w-full"></main>
+
+  <!-- ACTIVE SCHEDULED REMINDER / GUIDED ACTIVITY MODAL -->
+  <div id="activity-modal" class="hidden fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-cream border-2 border-[#E6DEC8] rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl relative overflow-hidden">
+      <div id="activity-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- HELP CONFIRMATION & STATUS MODAL -->
+  <div id="help-modal" class="hidden fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-cream border-2 border-peach rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div id="help-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- TOAST MESSAGE BOX -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'sahaj_companion_state_v3';
+
+    const PORTRAIT_SVGS = {
+      asha: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="28" fill="#E4EDE8"/><circle cx="60" cy="112" r="42" fill="#4E7A65"/><path d="M36 92 Q60 112 84 92" stroke="#E89F71" stroke-width="5" fill="none"/><circle cx="60" cy="52" r="26" fill="#F4C7A1"/><path d="M34 48 C34 24, 86 24, 86 48 C86 38, 76 32, 60 32 C44 32, 34 38, 34 48 Z" fill="#D8D8D8"/><circle cx="60" cy="24" r="10" fill="#D8D8D8"/><circle cx="60" cy="39" r="2.5" fill="#B91C1C"/><circle cx="51" cy="51" r="2.5" fill="#262A28"/><circle cx="69" cy="51" r="2.5" fill="#262A28"/><path d="M52 62 Q60 69 68 62" stroke="#262A28" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="45" cy="57" r="4" fill="#E89F71" opacity="0.45"/><circle cx="75" cy="57" r="4" fill="#E89F71" opacity="0.45"/></svg>`,
+      neha: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="28" fill="#FBECE2"/><circle cx="60" cy="114" r="42" fill="#E89F71"/><path d="M35 45 C35 20, 85 20, 85 45 L88 78 L32 78 Z" fill="#2D2926"/><circle cx="60" cy="52" r="25" fill="#F5CBA7"/><path d="M36 46 Q60 30 84 46" fill="#2D2926"/><circle cx="60" cy="40" r="2" fill="#B91C1C"/><circle cx="51" cy="51" r="2.5" fill="#262A28"/><circle cx="69" cy="51" r="2.5" fill="#262A28"/><path d="M51 61 Q60 69 69 61" stroke="#262A28" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="45" cy="57" r="3.5" fill="#E89F71" opacity="0.5"/><circle cx="75" cy="57" r="3.5" fill="#E89F71" opacity="0.5"/></svg>`,
+      rahul: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="28" fill="#E1EFEF"/><circle cx="60" cy="114" r="44" fill="#3B7A7A"/><circle cx="60" cy="52" r="25" fill="#EBB991"/><path d="M35 46 C35 23, 85 23, 85 46 C80 35, 40 35, 35 46 Z" fill="#262A28"/><rect x="43" y="47" width="14" height="9" rx="3" stroke="#262A28" stroke-width="2" fill="none"/><rect x="63" y="47" width="14" height="9" rx="3" stroke="#262A28" stroke-width="2" fill="none"/><line x1="57" y1="51" x2="63" y2="51" stroke="#262A28" stroke-width="2"/><circle cx="50" cy="51.5" r="2" fill="#262A28"/><circle cx="70" cy="51.5" r="2" fill="#262A28"/><path d="M52 63 Q60 69 68 63" stroke="#262A28" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>`,
+      family_woman: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="28" fill="#E4EDE8"/><circle cx="60" cy="114" r="42" fill="#3B7A7A"/><path d="M35 46 C35 22, 85 22, 85 46 L86 72 L34 72 Z" fill="#3B2F2F"/><circle cx="60" cy="52" r="24" fill="#F4C7A1"/><circle cx="51" cy="51" r="2.5" fill="#262A28"/><circle cx="69" cy="51" r="2.5" fill="#262A28"/><path d="M52 61 Q60 68 68 61" stroke="#262A28" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>`,
+      family_child: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="28" fill="#FBECE2"/><circle cx="60" cy="115" r="40" fill="#4E7A65"/><circle cx="60" cy="55" r="23" fill="#F5CBA7"/><path d="M37 48 C40 28, 80 28, 83 48" fill="#262A28"/><circle cx="52" cy="54" r="2.5" fill="#262A28"/><circle cx="68" cy="54" r="2.5" fill="#262A28"/><path d="M53 63 Q60 70 67 63" stroke="#262A28" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>`
+    };
+
+    const ACTIVITY_SVGS = {
+      toothbrush: `<svg viewBox="0 0 140 110" class="w-36 h-28 mx-auto animate-bob"><rect x="15" y="65" width="110" height="12" rx="6" fill="#4E7A65"/><rect x="88" y="48" width="32" height="17" rx="4" fill="#FFFFFF" stroke="#3B7A7A" stroke-width="2"/><path d="M90 48 Q104 34 118 48" fill="#3B7A7A"/><circle cx="42" cy="34" r="6" fill="#E89F71" opacity="0.6"/><circle cx="65" cy="24" r="9" fill="#3B7A7A" opacity="0.35"/></svg>`,
+      paste: `<svg viewBox="0 0 140 110" class="w-36 h-28 mx-auto animate-bob"><rect x="18" y="68" width="104" height="11" rx="5.5" fill="#4E7A65"/><rect x="86" y="53" width="30" height="15" rx="3" fill="#FFFFFF" stroke="#262A28" stroke-width="2"/><path d="M84 52 C92 40, 112 40, 118 52" stroke="#3B7A7A" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M30 26 L76 44 L70 54 L24 36 Z" fill="#E89F71"/></svg>`,
+      brush: `<svg viewBox="0 0 140 110" class="w-36 h-28 mx-auto animate-bob"><circle cx="70" cy="55" r="36" fill="#F5CBA7"/><path d="M52 60 Q70 76 88 60" fill="#FFFFFF" stroke="#262A28" stroke-width="2.5"/><circle cx="57" cy="44" r="3" fill="#262A28"/><circle cx="83" cy="44" r="3" fill="#262A28"/><path d="M36 66 L104 60" stroke="#4E7A65" stroke-width="7" stroke-linecap="round"/><circle cx="96" cy="48" r="5" fill="#E1EFEF"/><circle cx="46" cy="52" r="4" fill="#E1EFEF"/></svg>`,
+      rinse: `<svg viewBox="0 0 140 110" class="w-36 h-28 mx-auto animate-bob"><path d="M48 34 L92 34 L85 90 L55 90 Z" fill="#E1EFEF" stroke="#3B7A7A" stroke-width="3"/><path d="M52 54 L88 54 L85 88 L55 88 Z" fill="#3B7A7A" opacity="0.5"/><circle cx="70" cy="22" r="5" fill="#3B7A7A"/><circle cx="60" cy="14" r="3.5" fill="#3B7A7A" opacity="0.6"/></svg>`,
+      breakfast: `<svg viewBox="0 0 140 110" class="w-36 h-28 mx-auto animate-bob"><ellipse cx="70" cy="76" rx="46" ry="14" fill="#E6DEC8" stroke="#4E7A65" stroke-width="2.5"/><path d="M36 74 Q70 38 104 74 Z" fill="#E89F71"/><circle cx="62" cy="58" r="4" fill="#4E7A65"/><circle cx="78" cy="60" r="4" fill="#4E7A65"/><path d="M56 34 Q52 24 58 16" stroke="#575E5A" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M74 32 Q70 22 76 14" stroke="#575E5A" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>`,
+      water: `<svg viewBox="0 0 140 110" class="w-36 h-28 mx-auto animate-bob"><path d="M50 28 L90 28 L84 92 L56 92 Z" fill="#FFFFFF" stroke="#3B7A7A" stroke-width="3"/><path d="M53 48 L87 48 L84 90 L56 90 Z" fill="#3B7A7A" opacity="0.65"/><path d="M58 58 Q70 64 82 58" stroke="#FFFFFF" stroke-width="2.5" fill="none"/></svg>`,
+      medicine: `<svg viewBox="0 0 140 110" class="w-36 h-28 mx-auto animate-bob"><rect x="34" y="42" width="72" height="34" rx="17" fill="#FFFFFF" stroke="#4E7A65" stroke-width="3"/><path d="M70 42 L89 42 A17 17 0 0 1 89 76 L70 76 Z" fill="#E89F71"/><circle cx="52" cy="59" r="5" fill="#E4EDE8"/></svg>`,
+      walk: `<svg viewBox="0 0 140 110" class="w-36 h-28 mx-auto animate-bob"><circle cx="70" cy="26" r="11" fill="#4E7A65"/><path d="M70 38 L70 66 L54 92 M70 66 L86 92 M52 50 L70 46 L88 54" stroke="#4E7A65" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="105" cy="24" r="9" fill="#E89F71"/></svg>`
+    };
+
+    const DEFAULT_STATE = {
+      activeMode: 'patient',
+      caregiverTab: 'overview',
+      isOffline: false,
+      patient: {
+        name: 'Asha',
+        age: 68,
+        preferredLanguage: 'en',
+        city: 'Pune',
+        personalInfo: 'Your name is Asha. You are 68 years old and live in your cozy home in Pune. You love morning masala chai, tending to your balcony tulsi and hibiscus plants, and listening to old Marathi bhajans.',
+        emergencyContact: 'Neha (Daughter) – +91 98220 45120',
+      },
+      familyMembers: [
+        {
+          id: 'fam-neha',
+          name: 'Neha',
+          relationship: 'Daughter',
+          gender: 'female',
+          relationshipLocal: { mr: 'मुलगी', hi: 'बेटी', en: 'Daughter', ta: 'மகள்', bn: 'মেয়ে' },
+          portraitKey: 'neha',
+          customImage: null,
+          description: 'Your loving daughter who lives nearby in Kothrud, Pune and calls you every evening.',
+          voiceTranscript: {
+            en: 'Hi Aai, it is Neha. I am coming over this evening with warm chai. Take good care!',
+            hi: 'नमस्ते माँ, मैं नेहा बोल रही हूँ। मैं आज शाम चाय लेकर आ रही हूँ। अपना ख्याल रखिएगा।',
+            mr: 'नमस्कार आई, मी नेहा बोलतेय. मी आज संध्याकाळी चहा घेऊन येते. काळजी घे!'
+          }
+        },
+        {
+          id: 'fam-rahul',
+          name: 'Rahul',
+          relationship: 'Son',
+          gender: 'male',
+          relationshipLocal: { mr: 'मुलगा', hi: 'बेटा', en: 'Son', ta: 'மகன்', bn: 'ছেলে' },
+          portraitKey: 'rahul',
+          customImage: null,
+          description: 'Your caring son who works in Mumbai and visits you every weekend with his family.',
+          voiceTranscript: {
+            en: 'Hi Mom, it is Rahul here. Meera and Aarav miss you a lot too. See you this weekend!',
+            hi: 'नमस्ते माँ, मैं राहुल बोल रहा हूँ। मीरा और आरव भी आपको बहुत याद करते हैं। इस हफ्ते मिलते हैं!',
+            mr: 'नमस्कार आई, मी राहुल बोलतोय. मीरा आणि आरव पण तुला खूप मिस करतात. या आठवड्यात भेटू!'
+          }
+        }
+      ],
+      routines: [
+        {
+          id: 'rot-brush',
+          title: 'Brushing Teeth',
+          titleLocal: { mr: 'दात घासणे', hi: 'दांत साफ़ करना', en: 'Brushing Teeth', ta: 'பல் துலக்குதல்', bn: 'দাঁত মাজা' },
+          time: '08:00 AM',
+          frequency: 'Daily',
+          isActive: true,
+          status: 'completed',
+          icon: 'toothbrush',
+          steps: [
+            { instruction: 'Pick up your soft toothbrush gently.', illustration: 'toothbrush' },
+            { instruction: 'Put a small pea-sized drop of toothpaste on the bristles.', illustration: 'paste' },
+            { instruction: 'Brush your teeth softly in small circles.', illustration: 'brush' },
+            { instruction: 'Rinse your mouth cleanly with fresh water.', illustration: 'rinse' }
+          ]
+        },
+        {
+          id: 'rot-breakfast',
+          title: 'Breakfast & Morning Chai',
+          titleLocal: { mr: 'नाश्ता आणि सकाळचा चहा', hi: 'नाश्ता और सुबह की चाय', en: 'Breakfast & Morning Chai', ta: 'காலை உணவு & டீ', bn: 'সকালের নাস্তা ও চা' },
+          time: '09:00 AM',
+          frequency: 'Daily',
+          isActive: true,
+          status: 'pending',
+          icon: 'breakfast',
+          steps: [
+            { instruction: 'Wash your hands gently with soap and water.', illustration: 'rinse' },
+            { instruction: 'Sit comfortably at the table.', illustration: 'breakfast' },
+            { instruction: 'Enjoy your warm breakfast and masala chai slowly.', illustration: 'breakfast' },
+            { instruction: 'Take a few sips of fresh water.', illustration: 'water' }
+          ]
+        },
+        {
+          id: 'rot-walk',
+          title: 'Drinking Water & Evening Walk',
+          titleLocal: { mr: 'पाणी पिणे आणि संध्याकाळची फेरफटका', hi: 'पानी पीना और शाम की सैर', en: 'Drinking Water & Evening Walk', ta: 'தண்ணீர் குடித்தல் & மாலை நடை', bn: 'জল পান ও বিকেলে হাঁটা' },
+          time: '04:30 PM',
+          frequency: 'Daily',
+          isActive: true,
+          status: 'pending',
+          icon: 'walk',
+          steps: [
+            { instruction: 'Drink one full glass of clean water.', illustration: 'water' },
+            { instruction: 'Put on your comfortable walking slippers.', illustration: 'walk' },
+            { instruction: 'Take a calm, unhurried walk in the veranda.', illustration: 'walk' }
+          ]
+        }
+      ],
+      medicines: [
+        {
+          id: 'med-1',
+          name: 'Morning Wellness Tablet',
+          time: '10:00 AM',
+          instructions: '1 small white tablet after breakfast with a full glass of water.',
+          frequency: 'Daily',
+          acknowledged: false,
+          acknowledgedAt: null
+        },
+        {
+          id: 'med-2',
+          name: 'Evening Care Tablet',
+          time: '08:00 PM',
+          instructions: '1 tablet after dinner as scheduled by your caregiver.',
+          frequency: 'Daily',
+          acknowledged: false,
+          acknowledgedAt: null
+        }
+      ],
+      activityLogs: [
+        { id: 'log-1', time: '08:06 AM', event: 'Routine Completed: Brushing Teeth', type: 'completed' },
+        { id: 'log-2', time: '08:01 AM', event: 'Reminder Acknowledged: Brushing Teeth', type: 'acknowledged' },
+        { id: 'log-3', time: '07:45 AM', event: 'Asha opened SAHAJ & listened to greeting', type: 'info' }
+      ],
+      alerts: [
+        {
+          id: 'alert-demo-1',
+          time: 'Yesterday, 06:15 PM',
+          type: 'missed',
+          message: 'Evening Water Reminder was missed once yesterday.',
+          status: 'acknowledged'
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      updateTopBarBadges();
+    }
+
+    let runtime = {
+      patientSubView: 'home',
+      voiceState: 'idle',
+      liveTranscript: '',
+      lastTranscript: '',
+      lastDetectedLang: '',
+      lastResponseText: '',
+      lastSpeechText: '',
+      matchedFamilyIds: [],
+      activeActivity: null,
+      helpStatus: null,
+      activeHelpAlertId: null,
+      playingAudioId: null,
+      cachedVoices: []
+    };
+
+    /*************************************************************************
+     * MULTILINGUAL UI & VOICE COPY (STRICTLY MATCHED TO SELECTED LANGUAGE)
+     *************************************************************************/
+    const LANG_META = {
+      en: {
+        name: 'English',
+        bcp47: 'en-IN',
+        greeting: (name) => `Hello, ${name}. I am SAHAJ, and I am right here with you. Whenever you feel like talking or need a little help, I am listening.`,
+        tapToSpeak: 'Tap to Speak',
+        listening: 'Listening gently... Please speak',
+        processing: 'Thinking softly...',
+        speaking: 'SAHAJ is speaking...',
+        softGreetingBtn: 'Soft Greeting',
+        youSaidLabel: 'You Said / Asked',
+        sahajRepliedLabel: 'SAHAJ Replied',
+        replayBtn: 'Replay',
+        defaultUserPrompt: 'Tap the mic, type below, or pick a quick question.',
+        typePlaceholder: 'Type here: e.g., What time is my medicine?',
+        askBtn: 'Ask',
+        quickTitle: 'Quick Questions',
+        quickPills: [
+          { label: 'Medicine Time?', query: 'What time should I take my medicine?' },
+          { label: 'My Tasks Today?', query: 'What tasks do I have today?' },
+          { label: 'Who Am I?', query: 'Who am I?' },
+          { label: 'Who Is Rahul?', query: 'Who is Rahul?' },
+          { label: 'Current Time?', query: 'What time is it right now?' }
+        ],
+        familyBtn: 'Family',
+        repeatBtn: 'Repeat',
+        helpBtn: 'Help',
+        nextActivityLabel: 'Next Scheduled Activity',
+        startNow: 'Start Now',
+        unknownResponse: (name) => `I am not quite sure about that, ${name}. Would you like me to reach out to your family?`,
+        unclearSpeech: (name) => `Sorry ${name}, I did not catch that clearly. Could you say it once more, slowly?`,
+        helpConfirm: (name) => `${name}, would you like me to let Neha and Rahul know you would like some help?`,
+        yesNotify: 'Yes, Notify Family',
+        cancel: 'Cancel',
+        nextStep: 'Next',
+        repeatStep: 'Repeat',
+        stopStep: 'Stop',
+        takenBtn: 'I Have Taken It'
+      },
+      hi: {
+        name: 'Hindi',
+        bcp47: 'hi-IN',
+        greeting: (name) => `नमस्ते, ${name}। मैं सहज हूँ, और मैं आपके साथ हूँ। जब भी आपको बात करनी हो या मदद चाहिए, मैं यहीं हूँ।`,
+        tapToSpeak: 'बोलने के लिए दबाएँ',
+        listening: 'मैं ध्यान से सुन रहा हूँ... बोलिए',
+        processing: 'समझ रहा हूँ...',
+        speaking: 'सहज बोल रहा है...',
+        softGreetingBtn: 'नमस्ते सुनें',
+        youSaidLabel: 'आपने पूछा / कहा',
+        sahajRepliedLabel: 'सहज का उत्तर',
+        replayBtn: 'फिर सुनें',
+        defaultUserPrompt: 'माइक दबाएँ, नीचे लिखें या कोई प्रश्न चुनें।',
+        typePlaceholder: 'यहाँ लिखें: जैसे, दवाई कब लेनी है?',
+        askBtn: 'पूछें',
+        quickTitle: 'झटपट प्रश्न',
+        quickPills: [
+          { label: 'दवाई का समय?', query: 'दवाई कब लेनी है?' },
+          { label: 'आज के काम?', query: 'आज क्या करना है?' },
+          { label: 'मैं कौन हूँ?', query: 'मैं कौन हूँ?' },
+          { label: 'राहुल कौन है?', query: 'राहुल कौन है?' },
+          { label: 'अभी क्या समय है?', query: 'अभी कितना समय हुआ है?' }
+        ],
+        familyBtn: 'परिवार',
+        repeatBtn: 'दोहराएँ',
+        helpBtn: 'मदद',
+        nextActivityLabel: 'अगली निर्धारित गतिविधि',
+        startNow: 'शुरू करें',
+        unknownResponse: (name) => `${name}, मुझे इसके बारे में पक्का नहीं पता। क्या मैं आपके परिवार से संपर्क करूँ?`,
+        unclearSpeech: (name) => `माफ़ कीजिए ${name}, मुझे साफ़ सुनाई नहीं दिया। कृपया फिर से बोलिए?`,
+        helpConfirm: (name) => `${name}, क्या आप चाहती हैं कि मैं नेहा और राहुल को मदद का संदेश भेजूँ?`,
+        yesNotify: 'हाँ, परिवार को बताएं',
+        cancel: 'रद्द करें',
+        nextStep: 'आगे',
+        repeatStep: 'दोहराएँ',
+        stopStep: 'रुकें',
+        takenBtn: 'मैंने दवाई ले ली है'
+      },
+      mr: {
+        name: 'Marathi',
+        bcp47: 'mr-IN',
+        greeting: (name) => `नमस्कार, ${name}. मी सहज आहे, आणि मी तुमच्या सोबत आहे. तुम्हाला कधीही बोलायचं असेल किंवा मदत हवी असेल, तर मी इथेच आहे.`,
+        tapToSpeak: 'बोलायला दाबा',
+        listening: 'मी शांतपणे ऐकत आहे... बोला',
+        processing: 'समजून घेत आहे...',
+        speaking: 'सहज बोलत आहे...',
+        softGreetingBtn: 'नमस्कार ऐका',
+        youSaidLabel: 'तुम्ही विचारले / बोललात',
+        sahajRepliedLabel: 'सहजचे उत्तर',
+        replayBtn: 'पुन्हा ऐका',
+        defaultUserPrompt: 'माइक दाबा, खाली लिहा किंवा सोपा प्रश्न निवडा.',
+        typePlaceholder: 'येथे लिहा: उदा., औषध कधी घ्यायचं?',
+        askBtn: 'विचारा',
+        quickTitle: 'झटपट प्रश्न',
+        quickPills: [
+          { label: 'औषधाची वेळ?', query: 'औषध कधी घ्यायचं?' },
+          { label: 'आजची कामं?', query: 'मला आता काय करायचं आहे?' },
+          { label: 'मी कोण आहे?', query: 'मी कोण आहे?' },
+          { label: 'राहुल कोण आहे?', query: 'राहुल कोण आहे?' },
+          { label: 'आता वेळ काय?', query: 'आता वेळ काय झाली आहे?' }
+        ],
+        familyBtn: 'कुटुंब',
+        repeatBtn: 'पुन्हा सांगा',
+        helpBtn: 'मदत',
+        nextActivityLabel: 'पुढील नियोजित कृती',
+        startNow: 'सुरू करा',
+        unknownResponse: (name) => `${name}, मला याबद्दल नक्की खात्री नाही. मी तुमच्या कुटुंबाला संपर्क करू का?`,
+        unclearSpeech: (name) => `माफ करा ${name}, मला नीट ऐकू आलं नाही. कृपया पुन्हा हळू सांगा ना?`,
+        helpConfirm: (name) => `${name}, तुम्हाला नेहा आणि राहुल यांना मदतीचा संदेश पाठवायचा आहे का?`,
+        yesNotify: 'हो, कुटुंबाला कळवा',
+        cancel: 'रद्द करा',
+        nextStep: 'पुढे',
+        repeatStep: 'पुन्हा',
+        stopStep: 'थांबा',
+        takenBtn: 'मी औषध घेतले'
+      },
+      ta: {
+        name: 'Tamil',
+        bcp47: 'ta-IN',
+        greeting: (name) => `வணக்கம், ${name}. நான் சஹஜ், நான் உங்களுடன் இருக்கிறேன். உங்களுக்கு உதவி தேவைப்படும்போது என்னிடம் பேசலாம்.`,
+        tapToSpeak: 'பேச அழுத்தவும்',
+        listening: 'நான் கவனமாகக் கேட்கிறேன்... பேசுங்கள்',
+        processing: 'புரிந்துகொள்கிறேன்...',
+        speaking: 'சஹஜ் பேசுகிறது...',
+        softGreetingBtn: 'வணக்கம் கேள்',
+        youSaidLabel: 'நீங்கள் கேட்டது',
+        sahajRepliedLabel: 'சஹஜ் பதில்',
+        replayBtn: 'மீண்டும் கேள்',
+        defaultUserPrompt: 'மைக் அழுத்தவும் அல்லது கீழே கேள்வி கேட்கவும்.',
+        typePlaceholder: 'இங்கு தட்டச்சு செய்யவும்...',
+        askBtn: 'கேள்',
+        quickTitle: 'விரைவு கேள்விகள்',
+        quickPills: [
+          { label: 'மருந்து நேரம்?', query: 'மருந்து எத்தனை மணிக்கு?' },
+          { label: 'இன்றைய வேலைகள்?', query: 'இப்போது என்ன செய்ய வேண்டும்?' },
+          { label: 'நான் யார்?', query: 'நான் யார்?' },
+          { label: 'ராகுல் யார்?', query: 'ராகுல் யார்?' }
+        ],
+        familyBtn: 'குடும்பம்',
+        repeatBtn: 'மீண்டும் சொல்',
+        helpBtn: 'உதவி',
+        nextActivityLabel: 'அடுத்த செயல்பாடு',
+        startNow: 'தொடங்கு',
+        unknownResponse: (name) => `${name}, எனக்கு அது உறுதியாகத் தெரியவில்லை. உங்கள் குடும்பத்தினரைக் கூப்பிடட்டுமா?`,
+        unclearSpeech: (name) => `மன்னிக்கவும் ${name}, சரியாகக் கேட்கவில்லை. மீண்டும் மெதுவாகச் சொல்ல முடியுமா?`,
+        helpConfirm: (name) => `${name}, உங்கள் குடும்பத்தினருக்கு உதவிச் செய்தி அனுப்ப வேண்டுமா?`,
+        yesNotify: 'ஆம், தகவல் அனுப்பு',
+        cancel: 'ரத்து செய்',
+        nextStep: 'அடுத்து',
+        repeatStep: 'மீண்டும்',
+        stopStep: 'நிறுத்து',
+        takenBtn: 'மருந்து எடுத்துக்கொண்டேன்'
+      },
+      bn: {
+        name: 'Bengali',
+        bcp47: 'bn-IN',
+        greeting: (name) => `নমস্কার, ${name}। আমি সহজ, আমি আপনার পাশেই আছি। যখনই কথা বলতে বা সাহায্য লাগবে, আমি এখানেই আছি।`,
+        tapToSpeak: 'কথা বলতে চাপুন',
+        listening: 'আমি মন দিয়ে শুনছি... বলুন',
+        processing: 'বুঝছি...',
+        speaking: 'সহজ কথা বলছে...',
+        softGreetingBtn: 'শুভেচ্ছা শুনুন',
+        youSaidLabel: 'আপনি বলেছেন / জিজ্ঞাসা করেছেন',
+        sahajRepliedLabel: 'সহজের উত্তর',
+        replayBtn: 'আবার শুনুন',
+        defaultUserPrompt: 'মাইক চাপুন, নিচে লিখুন বা প্রশ্ন বেছে নিন।',
+        typePlaceholder: 'এখানে লিখুন: যেমন, ওষুধ কখন খাব?',
+        askBtn: 'জিজ্ঞাসা',
+        quickTitle: 'দ্রুত প্রশ্ন',
+        quickPills: [
+          { label: 'ওষুধের সময়?', query: 'ওষুধ কখন খেতে হবে?' },
+          { label: 'আজকের কাজ?', query: 'এখন কী করতে হবে?' },
+          { label: 'আমি কে?', query: 'আমি কে?' },
+          { label: 'রাহুল কে?', query: 'রাহুল কে?' }
+        ],
+        familyBtn: 'পরিবার',
+        repeatBtn: 'আবার বলুন',
+        helpBtn: 'সাহায্য',
+        nextActivityLabel: 'পরবর্তী নির্ধারিত কাজ',
+        startNow: 'শুরু করুন',
+        unknownResponse: (name) => `${name}, আমি এ বিষয়ে নিশ্চিত নই। আমি কি আপনার পরিবারের সাথে যোগাযোগ করব?`,
+        unclearSpeech: (name) => `দুঃখিত ${name}, ঠিকমতো শুনতে পাইনি। আপনি কি আরেকবার ধীরে বলবেন?`,
+        helpConfirm: (name) => `${name}, আমি কি আপনার পরিবারকে সাহায্যের বার্তা পাঠাব?`,
+        yesNotify: 'হ্যাঁ, পরিবারকে জানান',
+        cancel: 'বাতিল করুন',
+        nextStep: 'পরবর্তী',
+        repeatStep: 'আবার',
+        stopStep: 'থামুন',
+        takenBtn: 'আমি ওষুধ খেয়েছি'
+      }
+    };
+
+    /*************************************************************************
+     * SOFTER TTS WITH STRICT LANGUAGE MATCHING & VOICE FALLBACK WARNING
+     *************************************************************************/
+    function refreshVoiceList() {
+      if ('speechSynthesis' in window) {
+        runtime.cachedVoices = window.speechSynthesis.getVoices() || [];
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      refreshVoiceList();
+      window.speechSynthesis.onvoiceschanged = refreshVoiceList;
+    }
+
+    function pickVoiceForSpeaker(langCode, gender = 'female') {
+      refreshVoiceList();
+      const voices = runtime.cachedVoices;
+      const meta = LANG_META[langCode] || LANG_META.en;
+      const targetBcp = meta.bcp47.toLowerCase();
+      const langPrefix = targetBcp.split('-')[0];
+
+      const exactMatches = voices.filter(
+        (v) => v.lang.toLowerCase().replace('_', '-') === targetBcp
+      );
+      const prefixMatches = voices.filter(
+        (v) => v.lang.toLowerCase().startsWith(langPrefix)
+      );
+
+      // Strictly keep voices in the requested language so Hindi never uses an English voice
+      const langPool = exactMatches.length ? exactMatches : prefixMatches;
+
+      const softFemaleKeywords = /\b(natural|online|aria|jenny|neerja|swara|aarohi|heera|kalpana|samantha|victoria|zira|susan|hazel|female)\b/i;
+      const maleKeywords = /\b(male|man|boy|rishi|prabhat|hemant|madhur|ravi|aarav|valluvar|bashkar|david|mark|daniel|george|alex|fred|arthur|james|oliver|william)\b/i;
+
+      if (langPool.length > 0) {
+        if (gender === 'male') {
+          const maleVoice = langPool.find((v) => maleKeywords.test(v.name));
+          if (maleVoice) {
+            return { voice: maleVoice, pitch: 0.9, rate: 0.86, hasLangVoice: true };
+          }
+          // Lower pitch on the language's own voice when no dedicated male voice exists for that language
+          return { voice: langPool[0], pitch: 0.74, rate: 0.85, hasLangVoice: true };
+        }
+
+        const femaleVoice = langPool.find((v) => softFemaleKeywords.test(v.name)) || langPool[0];
+        return { voice: femaleVoice, pitch: 0.96, rate: 0.85, hasLangVoice: true };
+      }
+
+      // No voice installed in OS for this language: still set utterance.lang to targetBcp
+      return {
+        voice: null,
+        pitch: gender === 'male' ? 0.78 : 0.96,
+        rate: 0.85,
+        hasLangVoice: false
+      };
+    }
+
+    function speakText(text, langCode = state.patient.preferredLanguage, onDone = null, gender = 'female') {
+      const cleanText = (text || '').replace(/\s+/g, ' ').trim();
+      runtime.lastSpeechText = cleanText;
+
+      if (!('speechSynthesis' in window) || !cleanText) {
+        if (onDone) onDone();
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+
+        setTimeout(() => {
+          const meta = LANG_META[langCode] || LANG_META.en;
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          const { voice, pitch, rate, hasLangVoice } = pickVoiceForSpeaker(langCode, gender);
+
+          utterance.lang = meta.bcp47;
+          if (voice) {
+            utterance.voice = voice;
+          } else if (!hasLangVoice && langCode !== 'en') {
+            showToast(`No ${meta.name} voice installed on this device; text is shown in ${meta.name}.`);
+          }
+
+          utterance.rate = rate;
+          utterance.pitch = pitch;
+          utterance.volume = 0.88;
+
+          let finished = false;
+          const finishOnce = () => {
+            if (finished) return;
+            finished = true;
+            if (runtime.voiceState === 'speaking') {
+              runtime.voiceState = 'idle';
+              renderApp();
+            }
+            if (onDone) onDone();
+          };
+
+          utterance.onstart = () => {
+            runtime.voiceState = 'speaking';
+            renderApp();
+          };
+          utterance.onend = finishOnce;
+          utterance.onerror = finishOnce;
+
+          window.speechSynthesis.speak(utterance);
+        }, 60);
+      } catch (err) {
+        runtime.voiceState = 'idle';
+        renderApp();
+        if (onDone) onDone();
+      }
+    }
+
+    function isMemberMale(member) {
+      if (!member) return false;
+      if (member.gender) return member.gender === 'male';
+      if (member.id === 'fam-rahul' || member.portraitKey === 'rahul') return true;
+      return /\b(son|brother|husband|father|dad|grandfather|grandson|uncle|nephew)\b/i.test(
+        `${member.name} ${member.relationship}`
+      );
+    }
+
+    function getMemberVoiceLine(member, lang) {
+      if (!member) return '';
+      if (typeof member.voiceTranscript === 'object' && member.voiceTranscript !== null) {
+        return member.voiceTranscript[lang] || member.voiceTranscript.en || member.description;
+      }
+      return member.voiceTranscript || member.description;
+    }
+
+    function playFamilyVoiceNote(memberId) {
+      const member = state.familyMembers.find((m) => m.id === memberId);
+      if (!member) return;
+
+      const lang = state.patient.preferredLanguage || 'en';
+      const male = isMemberMale(member);
+      const line = getMemberVoiceLine(member, lang);
+
+      runtime.playingAudioId = memberId;
+      runtime.lastTranscript = `${member.name} (${member.relationship})`;
+      runtime.lastDetectedLang = (LANG_META[lang] || LANG_META.en).name;
+      runtime.lastResponseText = line;
+      renderApp();
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const notes = male ? [329.63, 415.3, 493.88] : [523.25, 659.25, 783.99];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.15);
+            gain.gain.setValueAtTime(0.05, ctx.currentTime + idx * 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.15 + 0.6);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.15);
+            osc.stop(ctx.currentTime + idx * 0.15 + 0.65);
+          });
+        }
+      } catch (e) {}
+
+      setTimeout(() => {
+        speakText(
+          line,
+          lang,
+          () => {
+            runtime.playingAudioId = null;
+            renderApp();
+          },
+          male ? 'male' : 'female'
+        );
+      }, 400);
+    }
+
+    /*************************************************************************
+     * MULTILINGUAL INTENT & RESPONSE ENGINE
+     *************************************************************************/
+    function formatMedicineScheduleSummary(lang, p) {
+      if (!state.medicines || state.medicines.length === 0) return null;
+      const pending = state.medicines.filter((m) => !m.acknowledged);
+      const list = pending.length ? pending : state.medicines;
+
+      if (lang === 'hi') {
+        const items = list.map((m) => `${m.time} बजे "${m.name}" (${m.instructions})`).join(', और ');
+        return `${p.name}, आपकी निर्धारित दवाई का समय है: ${items}।`;
+      }
+      if (lang === 'mr') {
+        const items = list.map((m) => `${m.time} वाजता "${m.name}" (${m.instructions})`).join(', आणि ');
+        return `${p.name}, तुमच्या नियोजित औषधांची वेळ आहे: ${items}.`;
+      }
+      if (lang === 'ta') {
+        const items = list.map((m) => `${m.time} மணிக்கு "${m.name}" (${m.instructions})`).join(', மற்றும் ');
+        return `${p.name}, உங்கள் மருந்து நேரம்: ${items}.`;
+      }
+      if (lang === 'bn') {
+        const items = list.map((m) => `${m.time} সময় "${m.name}" (${m.instructions})`).join(', এবং ');
+        return `${p.name}, আপনার নির্ধারিত ওষুধের সময়: ${items}।`;
+      }
+
+      const items = list.map((m) => `${m.name} at ${m.time} (${m.instructions})`).join(', and ');
+      return `${p.name}, your scheduled medicine times are: ${items}.`;
+    }
+
+    function processPatientUtterance(rawQuery, forcedLang = null) {
+      const lang = forcedLang || state.patient.preferredLanguage || 'en';
+      const t = LANG_META[lang] || LANG_META.en;
+      const p = state.patient;
+      const query = (rawQuery || '').trim();
+      const qLower = query.toLowerCase();
+
+      runtime.lastTranscript = query;
+      runtime.liveTranscript = '';
+      runtime.lastDetectedLang = t.name;
+      runtime.matchedFamilyIds = [];
+
+      if (!query) {
+        runtime.lastResponseText = t.unclearSpeech(p.name);
+        speakText(runtime.lastResponseText, lang);
+        return;
+      }
+
+      if (runtime.activeActivity) {
+        if (/(next|पुढे|आगे|அடுத்து|পরবর্তী)/i.test(qLower)) {
+          advanceActivityStep();
+          return;
+        }
+        if (/(repeat|पुन्हा|दोहरा|மீண்டும்|আবার)/i.test(qLower)) {
+          repeatCurrentActivityStep();
+          return;
+        }
+        if (/(stop|थांबा|रुक|நிறுத்து|থামুন)/i.test(qLower)) {
+          closeActivityModal();
+          return;
+        }
+        if (/(help|मदत|मदद|உதவி|সাহায্য)/i.test(qLower)) {
+          openHelpFlow();
+          return;
+        }
+      }
+
+      // 1. Identity ("Who am I?" / "मैं कौन हूँ?" / "मी कोण आहे?")
+      if (/(who am i|मी कोण|mi kon|मैं कौन|நான் யார்|আমি কে|my name)/i.test(qLower)) {
+        const famNames = state.familyMembers.map((f) => f.name).join(' and ');
+        runtime.matchedFamilyIds = state.familyMembers.map((f) => f.id);
+
+        if (lang === 'hi') {
+          runtime.lastResponseText = `आपका नाम ${p.name} है और आपकी उम्र ${p.age} साल है। आप ${p.city} में रहती हैं और ${famNames} की प्यारी माँ हैं।`;
+        } else if (lang === 'mr') {
+          runtime.lastResponseText = `तुमचं नाव ${p.name} आहे आणि तुमचं वय ${p.age} वर्षे आहे. तुम्ही ${p.city} येथे राहता आणि ${famNames} यांच्या प्रेमळ आई आहात.`;
+        } else if (lang === 'ta') {
+          runtime.lastResponseText = `உங்கள் பெயர் ${p.name}, வயது ${p.age}. நீங்கள் ${p.city}-ல் வசிக்கிறீர்கள் மற்றும் ${famNames} ஆகியோரின் அன்பான தாய்.`;
+        } else if (lang === 'bn') {
+          runtime.lastResponseText = `আপনার নাম ${p.name}, বয়স ${p.age} বছর। আপনি ${p.city}-এ থাকেন এবং ${famNames}-এর মা।`;
+        } else {
+          runtime.lastResponseText = `Your name is ${p.name}, and you are ${p.age} years old. You live in ${p.city}, and you are the loving mother of ${famNames}.`;
+        }
+        addLog(`Asked (${t.name}): "${query}"`);
+        speakText(runtime.lastResponseText, lang);
+        return;
+      }
+
+      // 2. Specific Family Member
+      const matchedMember = state.familyMembers.find(
+        (m) =>
+          qLower.includes(m.name.toLowerCase()) ||
+          (m.name === 'Neha' && /नेहा|நெஹா|নেহা/.test(query)) ||
+          (m.name === 'Rahul' && /राहुल|राहुल|ராகுல்|রাহুল/.test(query))
+      );
+      if (matchedMember) {
+        runtime.matchedFamilyIds = [matchedMember.id];
+        const relLocal = (matchedMember.relationshipLocal && matchedMember.relationshipLocal[lang]) || matchedMember.relationship;
+        if (lang === 'hi') {
+          runtime.lastResponseText = `यह ${matchedMember.name} हैं, आपके ${relLocal}। ${matchedMember.description}`;
+        } else if (lang === 'mr') {
+          runtime.lastResponseText = `${isMemberMale(matchedMember) ? 'हा' : 'ही'} ${matchedMember.name} आहे, तुमचा ${relLocal}. ${matchedMember.description}`;
+        } else {
+          runtime.lastResponseText = `This is ${matchedMember.name}, your ${matchedMember.relationship}. ${matchedMember.description}`;
+        }
+        addLog(`Asked about ${matchedMember.name}`);
+        speakText(runtime.lastResponseText, lang, null, isMemberMale(matchedMember) ? 'male' : 'female');
+        return;
+      }
+
+      // 3. Family
+      if (/(family|कुटुंब|kutumb|परिवार|குடும்பம்|পরিবার|daughter|son|मुलगी|मुलगा|बेटी|बेटा)/i.test(qLower)) {
+        runtime.matchedFamilyIds = state.familyMembers.map((f) => f.id);
+        const summary = state.familyMembers.map((f) => `${f.name} (${f.relationship})`).join(' and ');
+        if (lang === 'hi') {
+          runtime.lastResponseText = `${p.name}, आपका परिवार आपके साथ है। आपके परिवार में ${summary} हैं।`;
+        } else if (lang === 'mr') {
+          runtime.lastResponseText = `${p.name}, तुमचं कुटुंब तुमच्या सोबत आहे. तुमचे आप्त ${summary} आहेत.`;
+        } else {
+          runtime.lastResponseText = `Your family is right there for you, ${p.name}. You have ${summary}. Tap a card below to hear their voice.`;
+        }
+        addLog(`Asked about family`);
+        speakText(runtime.lastResponseText, lang);
+        return;
+      }
+
+      // 4. Medicine Time
+      if (/(medicine|tablet|pill|औषध|दवाई|மருந்து|ওষুধ)/i.test(qLower)) {
+        const medSummary = formatMedicineScheduleSummary(lang, p);
+        runtime.lastResponseText = medSummary || t.unknownResponse(p.name);
+        addLog(`Asked about medicine schedule`);
+        speakText(runtime.lastResponseText, lang);
+        return;
+      }
+
+      // 5. Current Time
+      if (/(what time|current time|time is it|today|what day|वेळ काय|कितना समय|कितने बजे|என்ன நேரம்|কয়টা বাজে)/i.test(qLower)) {
+        const now = new Date();
+        const clockStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const dayStr = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+        if (lang === 'hi') {
+          runtime.lastResponseText = `${p.name}, आज ${dayStr} है, और अभी ${clockStr} बजे हैं।`;
+        } else if (lang === 'mr') {
+          runtime.lastResponseText = `${p.name}, आज ${dayStr} आहे, आणि आता वेळ ${clockStr} झाली आहे.`;
+        } else {
+          runtime.lastResponseText = `Today is ${dayStr}, ${p.name}, and the time right now is ${clockStr}.`;
+        }
+        addLog(`Asked for current time`);
+        speakText(runtime.lastResponseText, lang);
+        return;
+      }
+
+      // 6. Tasks & Routines
+      if (/(what should i do|what to do|task|tasks|next|routine|आता काय|काय करायचं|क्या करना|आज क्या|என்ன செய்ய|কী করা উচিত)/i.test(qLower)) {
+        const activeRoutines = state.routines.filter((r) => r.isActive);
+        const nextRot = activeRoutines.find((r) => r.status !== 'completed') || activeRoutines[0];
+        if (!nextRot) {
+          runtime.lastResponseText = t.unknownResponse(p.name);
+        } else {
+          const localTitle = (nextRot.titleLocal && nextRot.titleLocal[lang]) || nextRot.title;
+          const allTasks = activeRoutines
+            .map((r) => `${(r.titleLocal && r.titleLocal[lang]) || r.title} (${r.time})`)
+            .join(', ');
+          if (lang === 'hi') {
+            runtime.lastResponseText = `${p.name}, आपका अगला काम "${localTitle}" (${nextRot.time}) है। आज के अन्य काम: ${allTasks}।`;
+          } else if (lang === 'mr') {
+            runtime.lastResponseText = `${p.name}, तुमची पुढील कृती "${localTitle}" (${nextRot.time}) आहे. आजच्या इतर कृती: ${allTasks}.`;
+          } else {
+            runtime.lastResponseText = `Your next task is "${localTitle}" at ${nextRot.time}, ${p.name}. Your tasks today are: ${allTasks}.`;
+          }
+        }
+        addLog(`Asked about tasks`);
+        speakText(runtime.lastResponseText, lang);
+        return;
+      }
+
+      // 7. Help
+      if (/(help|मदत|मदद|உதவி|সাহায্য|emergency)/i.test(qLower)) {
+        openHelpFlow();
+        return;
+      }
+
+      runtime.lastResponseText = t.unknownResponse(p.name);
+      addLog(`Asked (unverified topic): "${query}"`);
+      speakText(runtime.lastResponseText, lang);
+    }
+
+    /*************************************************************************
+     * MICROPHONE SPEECH RECOGNITION
+     *************************************************************************/
+    let activeRecognition = null;
+
+    function startVoiceListening() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Browser microphone SpeechRecognition is not supported here. Type your question or tap a quick question.');
+        return;
+      }
+
+      if (runtime.voiceState === 'listening' && activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+        runtime.voiceState = 'idle';
+        runtime.liveTranscript = '';
+        renderApp();
+        return;
+      }
+
+      try {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        const recognition = new SpeechRecognition();
+        activeRecognition = recognition;
+        const langCode = state.patient.preferredLanguage || 'en';
+        recognition.lang = (LANG_META[langCode] || LANG_META.en).bcp47;
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          runtime.voiceState = 'listening';
+          runtime.liveTranscript = '';
+          renderApp();
+        };
+
+        recognition.onresult = (event) => {
+          let interim = '';
+          let finalText = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalText += transcript;
+            else interim += transcript;
+          }
+
+          if (interim) {
+            runtime.liveTranscript = interim;
+            renderApp();
+          }
+
+          if (finalText.trim()) {
+            runtime.liveTranscript = finalText.trim();
+            runtime.voiceState = 'processing';
+            renderApp();
+            setTimeout(() => {
+              processPatientUtterance(finalText.trim(), langCode);
+            }, 200);
+          }
+        };
+
+        recognition.onerror = (event) => {
+          runtime.voiceState = 'idle';
+          runtime.liveTranscript = '';
+          activeRecognition = null;
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            showToast('Microphone permission blocked. Allow mic access in browser settings or use localhost/HTTPS.');
+          } else if (event.error === 'no-speech') {
+            const t = LANG_META[state.patient.preferredLanguage] || LANG_META.en;
+            runtime.lastResponseText = t.unclearSpeech(state.patient.name);
+            speakText(runtime.lastResponseText, state.patient.preferredLanguage);
+          } else {
+            showToast(`Mic stopped (${event.error}). Try tapping again or type below.`);
+          }
+          renderApp();
+        };
+
+        recognition.onend = () => {
+          activeRecognition = null;
+          if (runtime.voiceState === 'listening') {
+            runtime.voiceState = 'idle';
+            renderApp();
+          }
+        };
+
+        recognition.start();
+      } catch (e) {
+        runtime.voiceState = 'idle';
+        runtime.liveTranscript = '';
+        activeRecognition = null;
+        showToast('Could not start microphone. Check browser permissions or type below.');
+        renderApp();
+      }
+    }
+
+    function simulateVoiceQuery(phrase) {
+      const lang = state.patient.preferredLanguage || 'en';
+      runtime.voiceState = 'processing';
+      runtime.liveTranscript = phrase;
+      renderApp();
+      setTimeout(() => {
+        processPatientUtterance(phrase, lang);
+      }, 200);
+    }
+
+    function handleManualQuerySubmit(e) {
+      e.preventDefault();
+      const input = e.target.querySelector('input[name="manualQuery"]');
+      if (!input || !input.value.trim()) return;
+      const val = input.value.trim();
+      input.value = '';
+      simulateVoiceQuery(val);
+    }
+
+    /*************************************************************************
+     * GUIDED DAILY ROUTINE & MEDICINE REMINDER WORKFLOW
+     *************************************************************************/
+    function startGuidedRoutine(routineId) {
+      const routine = state.routines.find((r) => r.id === routineId);
+      if (!routine) return;
+      runtime.activeActivity = { kind: 'routine', item: routine, stepIndex: 0 };
+      addLog(`Started Guided Activity: ${routine.title}`);
+      renderActivityModal();
+      speakCurrentActivityStep();
+    }
+
+    function triggerMedicineReminder(medId) {
+      const med = state.medicines.find((m) => m.id === medId) || state.medicines[0];
+      if (!med) return;
+      runtime.activeActivity = { kind: 'medicine', item: med, stepIndex: 0 };
+      renderActivityModal();
+      const msg = `${state.patient.name}, it is ${med.time}. Time for your scheduled medicine: ${med.name}. ${med.instructions}`;
+      speakText(msg, state.patient.preferredLanguage);
+    }
+
+    function speakCurrentActivityStep() {
+      if (!runtime.activeActivity) return;
+      const { kind, item, stepIndex } = runtime.activeActivity;
+      if (kind === 'routine') {
+        const step = item.steps[stepIndex];
+        if (step) speakText(`Step ${stepIndex + 1}. ${step.instruction}`, state.patient.preferredLanguage);
+      }
+    }
+
+    function repeatCurrentActivityStep() {
+      speakCurrentActivityStep();
+    }
+
+    function advanceActivityStep() {
+      if (!runtime.activeActivity || runtime.activeActivity.kind !== 'routine') return;
+      const { item, stepIndex } = runtime.activeActivity;
+      if (stepIndex + 1 < item.steps.length) {
+        runtime.activeActivity.stepIndex += 1;
+        renderActivityModal();
+        speakCurrentActivityStep();
+      } else {
+        const idx = state.routines.findIndex((r) => r.id === item.id);
+        if (idx !== -1) state.routines[idx].status = 'completed';
+        addLog(`Completed Guided Activity: ${item.title}`, 'completed');
+        saveState();
+        const doneMsg = `Gentle work, ${state.patient.name}. You finished ${item.title}.`;
+        closeActivityModal();
+        speakText(doneMsg, state.patient.preferredLanguage);
+        showToast(`Completed: ${item.title}`);
+        renderApp();
+      }
+    }
+
+    function acknowledgeMedicine(medId) {
+      const med = state.medicines.find((m) => m.id === medId);
+      if (!med) return;
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      med.acknowledged = true;
+      med.acknowledgedAt = nowStr;
+      addLog(`Medicine Acknowledged: ${med.name} at ${nowStr}`, 'acknowledged');
+      saveState();
+      closeActivityModal();
+      speakText(`Thank you, ${state.patient.name}. I have noted that you took your medicine.`, state.patient.preferredLanguage);
+      showToast('Medicine acknowledgement logged to Caregiver Dashboard.');
+      renderApp();
+    }
+
+    function closeActivityModal() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      runtime.activeActivity = null;
+      document.getElementById('activity-modal').classList.add('hidden');
+      renderApp();
+    }
+
+    function renderActivityModal() {
+      const modal = document.getElementById('activity-modal');
+      const container = document.getElementById('activity-modal-content');
+      if (!runtime.activeActivity) {
+        modal.classList.add('hidden');
+        return;
+      }
+
+      const lang = state.patient.preferredLanguage || 'en';
+      const t = LANG_META[lang] || LANG_META.en;
+      const { kind, item, stepIndex } = runtime.activeActivity;
+
+      if (kind === 'medicine') {
+        container.innerHTML = `
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-peachLight text-charcoal text-xs font-extrabold uppercase tracking-wide">
+              Caregiver-Managed Schedule • ${item.time}
+            </span>
+            <button onclick="closeActivityModal()" class="p-2 rounded-xl bg-beige text-charcoal font-bold hover:bg-beigeDark">✕</button>
+          </div>
+          <div class="my-4">${ACTIVITY_SVGS.medicine}</div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-charcoal text-center mb-2">${item.name}</h2>
+          <div class="bg-beige rounded-2xl p-4 border border-[#E6DEC8] text-center my-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-charcoalMuted mb-1">Caregiver-Verified Instructions</p>
+            <p class="text-lg sm:text-xl font-bold text-charcoal">${item.instructions}</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="acknowledgeMedicine('${item.id}')" class="w-full py-4 px-5 rounded-2xl bg-sage hover:bg-sageDark text-white font-extrabold text-lg shadow-md transition-all">
+              ✓ ${t.takenBtn}
+            </button>
+            <button onclick="openHelpFlow()" class="w-full py-4 px-5 rounded-2xl bg-peachLight hover:bg-peach/30 text-charcoal font-extrabold text-lg border border-peach transition-all">
+              🆘 ${t.helpBtn}
+            </button>
+          </div>
+        `;
+      } else {
+        const step = item.steps[stepIndex];
+        const total = item.steps.length;
+        const svgMarkup = ACTIVITY_SVGS[step.illustration] || ACTIVITY_SVGS.toothbrush;
+        const localTitle = (item.titleLocal && item.titleLocal[lang]) || item.title;
+
+        container.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-sageLight text-sageDark text-xs font-extrabold">
+              ${localTitle} • Step ${stepIndex + 1} of ${total}
+            </span>
+            <button onclick="closeActivityModal()" class="px-3 py-1.5 rounded-xl bg-beige text-charcoal text-sm font-bold hover:bg-beigeDark">
+              ${t.stopStep}
+            </button>
+          </div>
+          <div class="flex gap-2 mb-5">
+            ${item.steps.map((_, i) => `<div class="h-2.5 flex-1 rounded-full transition-all ${i <= stepIndex ? 'bg-sage' : 'bg-beigeDark'}"></div>`).join('')}
+          </div>
+          <div class="bg-beige/70 rounded-3xl py-5 px-4 mb-5 border border-[#E6DEC8]">${svgMarkup}</div>
+          <div class="text-center mb-6">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-teal mb-1">Step ${stepIndex + 1}</div>
+            <p class="text-2xl sm:text-3xl font-extrabold text-charcoal leading-snug">${step.instruction}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <button onclick="repeatCurrentActivityStep()" class="py-4 px-4 rounded-2xl bg-beige hover:bg-beigeDark text-charcoal font-extrabold text-lg border border-[#E6DEC8] transition-all">
+              🔊 ${t.repeatStep}
+            </button>
+            <button onclick="advanceActivityStep()" class="py-4 px-4 rounded-2xl bg-sage hover:bg-sageDark text-white font-extrabold text-lg shadow-md transition-all">
+              ${stepIndex + 1 === total ? '✓ Finish' : `➡ ${t.nextStep}`}
+            </button>
+          </div>
+          <button onclick="openHelpFlow()" class="w-full py-3 rounded-2xl bg-peachLight text-charcoal font-bold text-base border border-peach/50">
+            🆘 ${t.helpBtn}
+          </button>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    /*************************************************************************
+     * HELP REQUEST FLOW
+     *************************************************************************/
+    function openHelpFlow() {
+      runtime.helpStatus = 'confirm';
+      renderHelpModal();
+      const t = LANG_META[state.patient.preferredLanguage] || LANG_META.en;
+      speakText(t.helpConfirm(state.patient.name), state.patient.preferredLanguage);
+    }
+
+    function confirmSendHelpRequest() {
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const newAlertId = 'alert-' + Date.now();
+      runtime.activeHelpAlertId = newAlertId;
+
+      if (state.isOffline) {
+        runtime.helpStatus = 'offline_queued';
+        addLog(`Help requested while OFFLINE at ${nowStr}`, 'help');
+        renderHelpModal();
+        return;
+      }
+
+      runtime.helpStatus = 'created';
+      renderHelpModal();
+
+      setTimeout(() => {
+        state.alerts.unshift({
+          id: newAlertId,
+          time: `Today, ${nowStr}`,
+          type: 'help',
+          message: `${state.patient.name} requested assistance from SAHAJ.`,
+          status: 'active'
+        });
+        addLog(`🆘 Help Request Delivered to Caregiver Dashboard (${nowStr})`, 'help');
+        saveState();
+        runtime.helpStatus = 'delivered';
+        renderHelpModal();
+        renderApp();
+      }, 600);
+    }
+
+    function closeHelpModal() {
+      runtime.helpStatus = null;
+      document.getElementById('help-modal').classList.add('hidden');
+    }
+
+    function renderHelpModal() {
+      const modal = document.getElementById('help-modal');
+      const box = document.getElementById('help-modal-content');
+      if (!runtime.helpStatus) {
+        modal.classList.add('hidden');
+        return;
+      }
+
+      const lang = state.patient.preferredLanguage || 'en';
+      const t = LANG_META[lang] || LANG_META.en;
+
+      if (runtime.helpStatus === 'confirm') {
+        box.innerHTML = `
+          <div class="text-center">
+            <div class="w-16 h-16 rounded-full bg-peachLight text-peach mx-auto flex items-center justify-center text-3xl mb-4">🆘</div>
+            <h3 class="text-2xl font-extrabold text-charcoal mb-2">${t.helpBtn}</h3>
+            <p class="text-lg text-charcoalMuted mb-6">${t.helpConfirm(state.patient.name)}</p>
+            <div class="flex flex-col gap-3">
+              <button onclick="confirmSendHelpRequest()" class="w-full py-4 rounded-2xl bg-peach hover:opacity-95 text-white font-extrabold text-lg shadow-md">
+                ${t.yesNotify}
+              </button>
+              <button onclick="closeHelpModal()" class="w-full py-3.5 rounded-2xl bg-beige text-charcoal font-bold text-base">
+                ${t.cancel}
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (runtime.helpStatus === 'offline_queued') {
+        box.innerHTML = `
+          <div class="text-center">
+            <div class="w-16 h-16 rounded-full bg-peachLight text-charcoal mx-auto flex items-center justify-center text-3xl mb-4">📡</div>
+            <h3 class="text-xl font-extrabold text-charcoal mb-2">Offline – Saved Locally</h3>
+            <p class="text-base text-charcoalMuted mb-4">
+              You are offline right now. Please call <strong>${state.patient.emergencyContact}</strong> if urgent.
+            </p>
+            <button onclick="closeHelpModal()" class="w-full py-3.5 rounded-2xl bg-sage text-white font-bold">OK</button>
+          </div>
+        `;
+      } else {
+        const alertObj = state.alerts.find((a) => a.id === runtime.activeHelpAlertId);
+        const isAck = alertObj && alertObj.status === 'acknowledged';
+        box.innerHTML = `
+          <div>
+            <h3 class="text-xl font-extrabold text-charcoal mb-4 text-center">${t.helpBtn}</h3>
+            <div class="space-y-3 mb-6">
+              <div class="flex items-center gap-3 p-3 rounded-2xl bg-sageLight text-sageDark font-bold">
+                <span>✓</span><span>1. Help request created</span>
+              </div>
+              <div class="flex items-center gap-3 p-3 rounded-2xl ${runtime.helpStatus === 'delivered' || isAck ? 'bg-sageLight text-sageDark font-bold' : 'bg-beige text-charcoalMuted'}">
+                <span>${runtime.helpStatus === 'delivered' || isAck ? '✓' : '⏳'}</span><span>2. Notification sent to Caregiver Dashboard</span>
+              </div>
+              <div class="flex items-center gap-3 p-3 rounded-2xl ${isAck ? 'bg-sage text-white font-bold' : 'bg-peachLight text-charcoal'}">
+                <span>${isAck ? '✓' : '⏳'}</span><span>3. ${isAck ? 'Caregiver acknowledged! Help is on the way.' : 'Waiting for Caregiver acknowledgement...'}</span>
+              </div>
+            </div>
+            <button onclick="closeHelpModal()" class="w-full py-3.5 rounded-2xl bg-charcoal text-white font-bold">Close</button>
+          </div>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    /*************************************************************************
+     * LOGGING, HELPERS & TOP BAR CONTROLS
+     *************************************************************************/
+    function addLog(event, type = 'info') {
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      state.activityLogs.unshift({
+        id: 'log-' + Date.now() + Math.random().toString(36).slice(2, 5),
+        time: nowStr,
+        event,
+        type
+      });
+      if (state.activityLogs.length > 30) state.activityLogs.pop();
+      saveState();
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-charcoal text-cream text-sm font-medium px-4 py-3 rounded-2xl shadow-lg border border-white/10 transition-all';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3800);
+    }
+
+    function switchAppMode(mode) {
+      state.activeMode = mode;
+      saveState();
+      renderApp();
+    }
+
+    function changeLanguage(lang) {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      state.patient.preferredLanguage = lang;
+      document.documentElement.lang = lang;
+      runtime.lastTranscript = '';
+      runtime.liveTranscript = '';
+      runtime.matchedFamilyIds = [];
+      const t = LANG_META[lang] || LANG_META.en;
+      const greeting = t.greeting(state.patient.name);
+      runtime.lastResponseText = greeting;
+      runtime.lastDetectedLang = t.name;
+      saveState();
+      renderApp();
+      speakText(greeting, lang);
+    }
+
+    function toggleOfflineMode() {
+      state.isOffline = !state.isOffline;
+      saveState();
+      const banner = document.getElementById('offline-banner');
+      const btn = document.getElementById('btn-offline-toggle');
+      const dot = document.getElementById('offline-dot');
+      const lbl = document.getElementById('offline-label');
+
+      if (state.isOffline) {
+        banner.classList.remove('hidden');
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 bg-peachLight border-peach text-charcoal';
+        dot.className = 'w-2 h-2 rounded-full bg-peach';
+        lbl.textContent = 'Offline';
+      } else {
+        banner.classList.add('hidden');
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 bg-sageLight border-sage/30 text-sageDark';
+        dot.className = 'w-2 h-2 rounded-full bg-sage';
+        lbl.textContent = 'Online';
+      }
+      renderApp();
+    }
+
+    function updateTopBarBadges() {
+      const pBtn = document.getElementById('btn-mode-patient');
+      const cBtn = document.getElementById('btn-mode-caregiver');
+      const pLabel = document.getElementById('nav-patient-label');
+      const badge = document.getElementById('caregiver-alert-badge');
+      const langSel = document.getElementById('global-lang-select');
+
+      if (pLabel) pLabel.textContent = `Patient Companion (${state.patient.name})`;
+      if (langSel) langSel.value = state.patient.preferredLanguage;
+
+      if (state.activeMode === 'patient') {
+        pBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-sage text-white shadow-sm flex items-center gap-1.5';
+        cBtn.className = 'relative px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-charcoalMuted hover:text-charcoal flex items-center gap-1.5';
+      } else {
+        pBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-charcoalMuted hover:text-charcoal flex items-center gap-1.5';
+        cBtn.className = 'relative px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-teal text-white shadow-sm flex items-center gap-1.5';
+      }
+
+      const activeAlertsCount = state.alerts.filter((a) => a.status === 'active').length;
+      if (activeAlertsCount > 0) {
+        badge.textContent = activeAlertsCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function getMemberPortraitHTML(member) {
+      if (member.customImage) {
+        return `<img src="${member.customImage}" alt="${member.name}" class="w-full h-full object-cover rounded-3xl" onerror="this.style.display='none'" />`;
+      }
+      return PORTRAIT_SVGS[member.portraitKey] || PORTRAIT_SVGS.family_woman;
+    }
+
+    /*************************************************************************
+     * PATIENT INTERFACE RENDERER
+     *************************************************************************/
+    function renderPatientInterface() {
+      const lang = state.patient.preferredLanguage || 'en';
+      const t = LANG_META[lang] || LANG_META.en;
+      const p = state.patient;
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const dateStr = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      const nextRoutine = state.routines.find((r) => r.isActive && r.status !== 'completed') || state.routines[0];
+      const pendingMed = state.medicines.find((m) => !m.acknowledged);
+
+      if (runtime.patientSubView === 'family') {
+        return `
+          <div class="max-w-xl mx-auto px-4 py-5 pb-24">
+            <div class="flex items-center justify-between mb-5">
+              <button onclick="runtime.patientSubView='home'; renderApp();" class="px-4 py-3 rounded-2xl bg-beige hover:bg-beigeDark text-charcoal font-extrabold text-base flex items-center gap-2 border border-[#E6DEC8]">
+                <span>←</span> <span>${lang === 'hi' ? 'होम' : lang === 'mr' ? 'मुख्यपृष्ठ' : 'Home'}</span>
+              </button>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-charcoal">${t.familyBtn}</h1>
+              <button onclick="openHelpFlow()" class="px-4 py-3 rounded-2xl bg-peachLight text-charcoal font-extrabold text-base border border-peach">
+                🆘 ${t.helpBtn}
+              </button>
+            </div>
+
+            <div class="space-y-5">
+              ${state.familyMembers
+                .map((member) => {
+                  const relLocal = (member.relationshipLocal && member.relationshipLocal[lang]) || member.relationship;
+                  const isPlaying = runtime.playingAudioId === member.id;
+                  const male = isMemberMale(member);
+                  const line = getMemberVoiceLine(member, lang);
+                  return `
+                  <div class="bg-beige rounded-3xl p-5 border-2 border-[#E6DEC8] shadow-sm transition-all">
+                    <div onclick="speakText(\`${line.replace(/`/g, "'")}\`, '${lang}', null, '${male ? 'male' : 'female'}')" class="flex items-center gap-4 cursor-pointer">
+                      <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden shrink-0 shadow-sm border border-[#E6DEC8]">
+                        ${getMemberPortraitHTML(member)}
+                      </div>
+                      <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                          <span class="inline-block px-3 py-1 rounded-full bg-sageLight text-sageDark text-xs font-extrabold">
+                            ${relLocal}
+                          </span>
+                          <span class="inline-block px-2.5 py-0.5 rounded-full bg-cream text-charcoalMuted text-[11px] font-bold border border-[#E6DEC8]">
+                            ${male ? '♂ Male' : '♀ Female'}
+                          </span>
+                        </div>
+                        <h2 class="text-2xl font-extrabold text-charcoal">${member.name}</h2>
+                        <p class="text-base text-charcoalMuted mt-1 leading-snug">${member.description}</p>
+                      </div>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-[#E6DEC8] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                      <div class="text-sm italic text-charcoalMuted bg-cream/80 px-3.5 py-2.5 rounded-2xl flex-1">
+                        “${line}”
+                      </div>
+                      <button onclick="playFamilyVoiceNote('${member.id}')" class="py-3.5 px-5 rounded-2xl ${isPlaying ? 'bg-teal text-white' : 'bg-sage hover:bg-sageDark text-white'} font-extrabold text-base shadow-sm flex items-center justify-center gap-2 shrink-0">
+                        <span>${isPlaying ? '🔊 ...' : '▶ Voice Note'}</span>
+                      </button>
+                    </div>
+                  </div>
+                `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      const greetingText = t.greeting(p.name);
+      const isListening = runtime.voiceState === 'listening';
+      const isSpeaking = runtime.voiceState === 'speaking';
+      const isProcessing = runtime.voiceState === 'processing';
+
+      const shownUserText =
+        isListening || isProcessing
+          ? runtime.liveTranscript || t.listening
+          : runtime.lastTranscript || t.defaultUserPrompt;
+
+      const shownReplyText = runtime.lastResponseText || greetingText;
+
+      return `
+        <div class="max-w-xl mx-auto px-4 py-5 pb-12 flex flex-col gap-5">
+
+          <!-- Top Time, Date & Greeting Card -->
+          <section class="bg-beige rounded-3xl p-5 sm:p-6 border border-[#E6DEC8] shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-charcoal tracking-tight">${timeStr}</div>
+                <div class="text-sm font-semibold text-charcoalMuted">${dateStr}</div>
+              </div>
+              <button onclick="speakText(\`${greetingText.replace(/`/g, "'")}\`, '${lang}')" class="px-4 py-2.5 rounded-2xl bg-sageLight hover:bg-sage/20 text-sageDark font-extrabold text-sm flex items-center gap-2 transition-all">
+                <span>🔊</span>
+                <span>${t.softGreetingBtn}</span>
+              </button>
+            </div>
+
+            <p class="text-xl sm:text-2xl font-bold text-charcoal leading-relaxed">
+              “${greetingText}”
+            </p>
+          </section>
+
+          <!-- CENTRAL HERO MICROPHONE & LIVE CONVERSATION BOX -->
+          <section class="bg-cream rounded-3xl p-6 border-2 ${isListening ? 'border-peach bg-peachLight/30' : 'border-[#E6DEC8]'} shadow-md flex flex-col items-center text-center">
+            <div class="relative flex items-center justify-center my-2">
+              ${isListening ? '<span class="absolute w-32 h-32 rounded-full bg-peach mic-pulse-ring"></span>' : ''}
+              <button type="button" onclick="startVoiceListening()" aria-label="${t.tapToSpeak}" class="relative z-10 w-28 h-28 sm:w-32 sm:h-32 rounded-full ${isListening ? 'bg-peach' : 'bg-sage hover:bg-sageDark'} text-white shadow-xl flex flex-col items-center justify-center transition-transform active:scale-95 cursor-pointer">
+                <svg class="w-12 h-12 sm:w-14 sm:h-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="mt-3 min-h-[34px] flex flex-col items-center justify-center">
+              ${
+                isListening || isSpeaking
+                  ? `
+                <div class="flex items-center gap-1.5 h-7 mb-1">
+                  <span class="w-1.5 bg-sage rounded-full wave-bar"></span>
+                  <span class="w-1.5 bg-teal rounded-full wave-bar"></span>
+                  <span class="w-1.5 bg-peach rounded-full wave-bar"></span>
+                  <span class="w-1.5 bg-teal rounded-full wave-bar"></span>
+                  <span class="w-1.5 bg-sage rounded-full wave-bar"></span>
+                </div>
+              `
+                  : ''
+              }
+              <span class="text-lg sm:text-xl font-extrabold text-charcoal">
+                ${isListening ? t.listening : isProcessing ? t.processing : isSpeaking ? t.speaking : t.tapToSpeak}
+              </span>
+            </div>
+
+            <!-- CONVERSATION BOX -->
+            <div class="w-full mt-4 text-left bg-beige/80 rounded-2xl p-4 border border-[#E6DEC8] space-y-3">
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-charcoalMuted mb-1">
+                  <span>🗣️ ${t.youSaidLabel}</span>
+                  <span>${t.name}</span>
+                </div>
+                <p class="text-base sm:text-lg font-bold text-charcoal bg-cream px-3.5 py-2 rounded-xl border border-[#E6DEC8]">
+                  ${shownUserText}
+                </p>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-sageDark mb-1">
+                  <span>💬 ${t.sahajRepliedLabel}</span>
+                  <button type="button" onclick="speakText(\`${shownReplyText.replace(/`/g, "'")}\`, '${lang}')" class="text-xs font-extrabold text-teal hover:underline">
+                    🔊 ${t.replayBtn}
+                  </button>
+                </div>
+                <p class="text-lg sm:text-xl font-extrabold text-charcoal bg-sageLight/70 px-3.5 py-2.5 rounded-xl border border-sage/30 leading-relaxed">
+                  ${shownReplyText}
+                </p>
+              </div>
+
+              ${
+                runtime.matchedFamilyIds.length > 0
+                  ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  ${runtime.matchedFamilyIds
+                    .map((fid) => {
+                      const m = state.familyMembers.find((x) => x.id === fid);
+                      if (!m) return '';
+                      return `
+                      <div onclick="playFamilyVoiceNote('${m.id}')" class="bg-cream rounded-2xl p-2.5 flex items-center gap-3 border border-[#E6DEC8] cursor-pointer hover:shadow-md transition-all">
+                        <div class="w-14 h-14 rounded-2xl overflow-hidden shrink-0">
+                          ${getMemberPortraitHTML(m)}
+                        </div>
+                        <div class="min-w-0">
+                          <div class="font-extrabold text-sm text-charcoal truncate">${m.name}</div>
+                          <div class="text-xs font-bold text-sageDark">${(m.relationshipLocal && m.relationshipLocal[lang]) || m.relationship}</div>
+                          <div class="text-[11px] text-teal font-bold mt-0.5">▶ ${t.replayBtn}</div>
+                        </div>
+                      </div>
+                    `;
+                    })
+                    .join('')}
+                </div>
+              `
+                  : ''
+              }
+            </div>
+
+            <!-- Typed Question Input -->
+            <form onsubmit="handleManualQuerySubmit(event)" class="w-full mt-4 flex gap-2">
+              <input name="manualQuery" type="text" placeholder="${t.typePlaceholder}" class="flex-1 px-4 py-2.5 rounded-2xl bg-beige border border-[#E6DEC8] text-sm font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-sage" />
+              <button type="submit" class="px-4 py-2.5 rounded-2xl bg-teal text-white text-sm font-extrabold shrink-0">${t.askBtn}</button>
+            </form>
+
+            <!-- Quick Question Pills -->
+            <div class="w-full mt-4 pt-4 border-t border-[#E6DEC8]">
+              <div class="text-xs font-bold uppercase tracking-wider text-charcoalMuted mb-2.5">
+                ${t.quickTitle}
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                ${t.quickPills
+                  .map(
+                    (pill) => `
+                  <button type="button" onclick="simulateVoiceQuery(\`${pill.query.replace(/`/g, "'")}\`)" class="px-3.5 py-2 rounded-2xl bg-beige hover:bg-beigeDark text-charcoal text-xs sm:text-sm font-bold border border-[#E6DEC8] transition-all">
+                    “${pill.label}”
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </section>
+
+          <!-- NEXT SCHEDULED ACTIVITY & MEDICINE REMINDER CARDS -->
+          <section class="space-y-3">
+            ${
+              nextRoutine
+                ? `
+              <div class="bg-beige rounded-3xl p-5 border border-[#E6DEC8] flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-14 h-14 rounded-2xl bg-sageLight flex items-center justify-center text-2xl shrink-0">🌿</div>
+                  <div>
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-sageDark">${t.nextActivityLabel} • ${nextRoutine.time}</div>
+                    <div class="text-xl font-extrabold text-charcoal">
+                      ${(nextRoutine.titleLocal && nextRoutine.titleLocal[lang]) || nextRoutine.title}
+                    </div>
+                  </div>
+                </div>
+                <button onclick="startGuidedRoutine('${nextRoutine.id}')" class="py-3.5 px-5 rounded-2xl bg-sage hover:bg-sageDark text-white font-extrabold text-base shadow-sm shrink-0">
+                  ${t.startNow}
+                </button>
+              </div>
+            `
+                : ''
+            }
+
+            ${
+              pendingMed
+                ? `
+              <div class="bg-peachLight/70 rounded-3xl p-5 border border-peach/50 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-2xl shrink-0">💊</div>
+                  <div>
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-charcoalMuted">${pendingMed.time}</div>
+                    <div class="text-lg font-extrabold text-charcoal">${pendingMed.name}</div>
+                    <div class="text-xs font-semibold text-charcoalMuted mt-0.5">${pendingMed.instructions}</div>
+                  </div>
+                </div>
+                <button onclick="triggerMedicineReminder('${pendingMed.id}')" class="py-3.5 px-4 rounded-2xl bg-teal hover:opacity-95 text-white font-extrabold text-base shadow-sm shrink-0">
+                  ${t.startNow}
+                </button>
+              </div>
+            `
+                : ''
+            }
+          </section>
+
+          <!-- THREE LARGE ACCESSIBLE ACTION BUTTONS -->
+          <section class="grid grid-cols-3 gap-3 pt-1">
+            <button onclick="runtime.patientSubView='family'; renderApp();" class="py-5 px-3 rounded-3xl bg-beige hover:bg-beigeDark border-2 border-[#E6DEC8] flex flex-col items-center justify-center gap-1.5 text-center shadow-sm transition-all">
+              <span class="text-3xl">👨‍👩‍👧‍👦</span>
+              <span class="text-sm sm:text-base font-extrabold text-charcoal">${t.familyBtn}</span>
+            </button>
+
+            <button onclick="speakText(\`${(runtime.lastSpeechText || greetingText).replace(/`/g, "'")}\`, '${lang}')" class="py-5 px-3 rounded-3xl bg-beige hover:bg-beigeDark border-2 border-[#E6DEC8] flex flex-col items-center justify-center gap-1.5 text-center shadow-sm transition-all">
+              <span class="text-3xl">🔁</span>
+              <span class="text-sm sm:text-base font-extrabold text-charcoal">${t.repeatBtn}</span>
+            </button>
+
+            <button onclick="openHelpFlow()" class="py-5 px-3 rounded-3xl bg-peachLight hover:bg-peach/30 border-2 border-peach flex flex-col items-center justify-center gap-1.5 text-center shadow-sm transition-all">
+              <span class="text-3xl">🆘</span>
+              <span class="text-sm sm:text-base font-extrabold text-charcoal">${t.helpBtn}</span>
+            </button>
+          </section>
+
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * CAREGIVER DASHBOARD RENDERER
+     *************************************************************************/
+    function setCaregiverTab(tab) {
+      state.caregiverTab = tab;
+      saveState();
+      renderApp();
+    }
+
+    function acknowledgeAlert(alertId) {
+      const alert = state.alerts.find((a) => a.id === alertId);
+      if (!alert) return;
+      alert.status = 'acknowledged';
+      addLog(`Caregiver acknowledged alert: "${alert.message}"`, 'acknowledged');
+      saveState();
+      showToast('Alert acknowledged.');
+      if (runtime.helpStatus) renderHelpModal();
+      renderApp();
+    }
+
+    function handleSavePatientProfile(e) {
+      e.preventDefault();
+      const form = e.target;
+      state.patient.name = form.pName.value.trim() || 'Asha';
+      state.patient.age = parseInt(form.pAge.value, 10) || 68;
+      state.patient.preferredLanguage = form.pLang.value;
+      state.patient.city = form.pCity.value.trim() || 'Pune';
+      state.patient.personalInfo = form.pInfo.value.trim();
+      state.patient.emergencyContact = form.pEmergency.value.trim();
+      addLog(`Caregiver updated ${state.patient.name}'s profile`);
+      saveState();
+      showToast('Patient profile saved.');
+      renderApp();
+    }
+
+    function handleAddFamilyMember(e) {
+      e.preventDefault();
+      const form = e.target;
+      const name = form.fName.value.trim();
+      const relationship = form.fRel.value.trim();
+      const gender = form.fGender.value;
+      const description = form.fDesc.value.trim();
+      const voiceText = form.fVoice.value.trim();
+      const portraitKey = form.fPortrait.value;
+      const fileInput = form.fPhotoFile;
+
+      if (!name || !relationship) {
+        showToast('Please enter both name and relationship.');
+        return;
+      }
+
+      const finalizeAdd = (customImage) => {
+        const defaultLine = voiceText || `Hello ${state.patient.name}, it is ${name}. Thinking of you today!`;
+        state.familyMembers.push({
+          id: 'fam-' + Date.now(),
+          name,
+          relationship,
+          gender,
+          relationshipLocal: { mr: relationship, hi: relationship, en: relationship, ta: relationship, bn: relationship },
+          portraitKey,
+          customImage,
+          description: description || `${name} is your ${relationship} who loves you very much.`,
+          voiceTranscript: { en: defaultLine, hi: defaultLine, mr: defaultLine }
+        });
+        addLog(`Caregiver added family member: ${name} (${relationship})`);
+        saveState();
+        showToast(`${name} added.`);
+        renderApp();
+      };
+
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = () => finalizeAdd(reader.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finalizeAdd(null);
+      }
+    }
+
+    function deleteFamilyMember(id) {
+      state.familyMembers = state.familyMembers.filter((m) => m.id !== id);
+      saveState();
+      showToast('Family member removed.');
+      renderApp();
+    }
+
+    function handleAddRoutine(e) {
+      e.preventDefault();
+      const form = e.target;
+      const title = form.rTitle.value.trim();
+      const time = form.rTime.value.trim() || '05:30 PM';
+      const icon = form.rIcon.value;
+      const rawSteps = form.rSteps.value.split('\n').map((s) => s.trim()).filter(Boolean);
+
+      if (!title || rawSteps.length === 0) {
+        showToast('Please enter a routine title and at least one step.');
+        return;
+      }
+
+      state.routines.push({
+        id: 'rot-' + Date.now(),
+        title,
+        titleLocal: { mr: title, hi: title, en: title, ta: title, bn: title },
+        time,
+        frequency: 'Daily',
+        isActive: true,
+        status: 'pending',
+        icon,
+        steps: rawSteps.map((instruction) => ({ instruction, illustration: icon }))
+      });
+      addLog(`Caregiver created routine: ${title} (${time})`);
+      saveState();
+      showToast(`Routine "${title}" added.`);
+      renderApp();
+    }
+
+    function toggleRoutineActive(id) {
+      const r = state.routines.find((x) => x.id === id);
+      if (r) {
+        r.isActive = !r.isActive;
+        saveState();
+        renderApp();
+      }
+    }
+
+    function deleteRoutine(id) {
+      state.routines = state.routines.filter((x) => x.id !== id);
+      saveState();
+      showToast('Routine removed.');
+      renderApp();
+    }
+
+    function handleAddMedicine(e) {
+      e.preventDefault();
+      const form = e.target;
+      const name = form.mName.value.trim();
+      const time = form.mTime.value.trim() || '08:30 PM';
+      const instructions = form.mInstructions.value.trim();
+      if (!name || !instructions) {
+        showToast('Please enter medicine name and instructions.');
+        return;
+      }
+      state.medicines.push({
+        id: 'med-' + Date.now(),
+        name,
+        time,
+        instructions,
+        frequency: 'Daily',
+        acknowledged: false,
+        acknowledgedAt: null
+      });
+      addLog(`Caregiver scheduled medicine reminder: ${name} at ${time}`);
+      saveState();
+      showToast('Medicine reminder added.');
+      renderApp();
+    }
+
+    function simulateLiveReminderOnPatient(routineId) {
+      switchAppMode('patient');
+      setTimeout(() => startGuidedRoutine(routineId), 200);
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      showToast('Demo data restored.');
+      renderApp();
+    }
+
+    function renderCaregiverDashboard() {
+      const p = state.patient;
+      const completedCount = state.routines.filter((r) => r.status === 'completed').length;
+      const pendingCount =
+        state.routines.filter((r) => r.isActive && r.status === 'pending').length +
+        state.medicines.filter((m) => !m.acknowledged).length;
+      const missedCount = state.alerts.filter((a) => a.type === 'missed').length;
+      const activeAlerts = state.alerts.filter((a) => a.status === 'active');
+
+      const navItems = [
+        { id: 'overview', label: 'Overview & Activity', icon: '📊' },
+        { id: 'alerts', label: `Alerts & Help (${activeAlerts.length})`, icon: '🔔' },
+        { id: 'profile', label: 'Patient Profile', icon: '👵' },
+        { id: 'family', label: 'Family & Voice Notes', icon: '👨‍👩‍👧‍👦' },
+        { id: 'routines', label: 'Routines & Medicines', icon: '⏰' }
+      ];
+
+      let mainSectionHTML = '';
+
+      if (state.caregiverTab === 'overview') {
+        mainSectionHTML = `
+          <div class="bg-beige rounded-3xl p-5 sm:p-6 border border-[#E6DEC8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border border-[#E6DEC8]">${PORTRAIT_SVGS.asha}</div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-2xl font-extrabold text-charcoal">${p.name}, ${p.age}</h2>
+                  <span class="px-2.5 py-0.5 rounded-full bg-sageLight text-sageDark text-xs font-extrabold">
+                    ${state.isOffline ? 'Offline Cached' : 'Active & Connected'}
+                  </span>
+                </div>
+                <p class="text-sm text-charcoalMuted mt-0.5">
+                  Preferred Language: <strong>${(LANG_META[p.preferredLanguage] || LANG_META.en).name}</strong> • Location: ${p.city}
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="simulateLiveReminderOnPatient('${state.routines[0]?.id || ''}')" class="px-4 py-2.5 rounded-2xl bg-sage hover:bg-sageDark text-white text-sm font-bold shadow-sm">
+                ▶ Simulate Live Reminder
+              </button>
+              <button onclick="resetDemoData()" class="px-3.5 py-2.5 rounded-2xl bg-cream hover:bg-beigeDark text-charcoal text-xs font-bold border border-[#E6DEC8]">
+                Reset Demo
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-cream rounded-3xl p-5 border border-[#E6DEC8]">
+              <div class="text-xs font-bold uppercase text-charcoalMuted">Completed Today</div>
+              <div class="text-3xl font-extrabold text-sage mt-1">${completedCount}</div>
+              <div class="text-xs text-sageDark font-semibold mt-1">Guided routines</div>
+            </div>
+            <div class="bg-cream rounded-3xl p-5 border border-[#E6DEC8]">
+              <div class="text-xs font-bold uppercase text-charcoalMuted">Pending Reminders</div>
+              <div class="text-3xl font-extrabold text-teal mt-1">${pendingCount}</div>
+              <div class="text-xs text-charcoalMuted font-semibold mt-1">Routines & medicines</div>
+            </div>
+            <div class="bg-cream rounded-3xl p-5 border border-[#E6DEC8]">
+              <div class="text-xs font-bold uppercase text-charcoalMuted">Missed Reminders</div>
+              <div class="text-3xl font-extrabold text-charcoal mt-1">${missedCount}</div>
+              <div class="text-xs text-charcoalMuted font-semibold mt-1">Last 24 hours</div>
+            </div>
+            <div class="bg-cream rounded-3xl p-5 border ${activeAlerts.length > 0 ? 'border-peach bg-peachLight/40' : 'border-[#E6DEC8]'}">
+              <div class="text-xs font-bold uppercase text-charcoalMuted">Active Help Requests</div>
+              <div class="text-3xl font-extrabold text-peach mt-1">${activeAlerts.length}</div>
+              <div class="text-xs text-charcoal font-semibold mt-1">${activeAlerts.length > 0 ? 'Needs attention' : 'All calm'}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-cream rounded-3xl p-5 sm:p-6 border border-[#E6DEC8]">
+              <h3 class="text-lg font-extrabold text-charcoal mb-1">Weekly Routine Adherence</h3>
+              <p class="text-xs text-charcoalMuted mb-5">Percentage of daily voice-guided activities completed</p>
+              <div class="flex items-end justify-between gap-2 h-44 pt-4 px-2">
+                ${[
+                  { day: 'Mon', pct: 85 },
+                  { day: 'Tue', pct: 90 },
+                  { day: 'Wed', pct: 75 },
+                  { day: 'Thu', pct: 95 },
+                  { day: 'Fri', pct: 88 },
+                  { day: 'Sat', pct: 92 },
+                  { day: 'Today', pct: Math.min(100, Math.max(40, Math.round((completedCount / Math.max(1, state.routines.length)) * 100))) }
+                ]
+                  .map(
+                    (bar) => `
+                  <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                    <span class="text-xs font-bold text-charcoal">${bar.pct}%</span>
+                    <div class="w-full max-w-[36px] rounded-t-xl bg-sage/85 transition-all" style="height: ${bar.pct}%"></div>
+                    <span class="text-xs font-bold text-charcoalMuted">${bar.day}</span>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="bg-cream rounded-3xl p-5 sm:p-6 border border-[#E6DEC8]">
+              <h3 class="text-lg font-extrabold text-charcoal mb-1">Real-Time Patient Activity Log</h3>
+              <p class="text-xs text-charcoalMuted mb-4">Synchronized directly with Asha's companion app</p>
+              <div class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                ${state.activityLogs
+                  .map(
+                    (log) => `
+                  <div class="flex items-start justify-between gap-3 p-3 rounded-2xl bg-beige/70 border border-[#E6DEC8]">
+                    <div class="text-sm font-semibold text-charcoal">${log.event}</div>
+                    <span class="text-xs font-bold text-charcoalMuted shrink-0">${log.time}</span>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.caregiverTab === 'alerts') {
+        mainSectionHTML = `
+          <div class="bg-cream rounded-3xl p-6 border border-[#E6DEC8]">
+            <h2 class="text-xl font-extrabold text-charcoal mb-1">Caregiver Alerts & Help Requests</h2>
+            <div class="space-y-3 mt-4">
+              ${state.alerts
+                .map(
+                  (a) => `
+                <div class="p-4 rounded-2xl border ${a.status === 'active' ? 'bg-peachLight/60 border-peach' : 'bg-beige/60 border-[#E6DEC8]'} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase ${a.status === 'active' ? 'bg-peach text-white' : 'bg-sageLight text-sageDark'}">
+                        ${a.status === 'active' ? 'Action Needed' : 'Acknowledged'}
+                      </span>
+                      <span class="text-xs font-bold text-charcoalMuted">${a.time}</span>
+                    </div>
+                    <p class="text-base font-bold text-charcoal">${a.message}</p>
+                  </div>
+                  ${
+                    a.status === 'active'
+                      ? `<button onclick="acknowledgeAlert('${a.id}')" class="px-4 py-2.5 rounded-2xl bg-sage hover:bg-sageDark text-white font-extrabold text-sm shrink-0">✓ Acknowledge & Respond</button>`
+                      : `<span class="text-sm font-bold text-sageDark">✓ Handled</span>`
+                  }
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.caregiverTab === 'profile') {
+        mainSectionHTML = `
+          <form onsubmit="handleSavePatientProfile(event)" class="bg-cream rounded-3xl p-6 border border-[#E6DEC8] max-w-2xl space-y-4">
+            <h2 class="text-xl font-extrabold text-charcoal">Patient Profile</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Patient Name</label>
+                <input name="pName" value="${p.name}" required class="w-full px-4 py-3 rounded-2xl bg-beige border border-[#E6DEC8] font-semibold text-charcoal" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Age</label>
+                <input name="pAge" type="number" value="${p.age}" required class="w-full px-4 py-3 rounded-2xl bg-beige border border-[#E6DEC8] font-semibold text-charcoal" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Preferred Language</label>
+                <select name="pLang" class="w-full px-4 py-3 rounded-2xl bg-beige border border-[#E6DEC8] font-semibold text-charcoal">
+                  <option value="en" ${p.preferredLanguage === 'en' ? 'selected' : ''}>English</option>
+                  <option value="hi" ${p.preferredLanguage === 'hi' ? 'selected' : ''}>Hindi (हिन्दी)</option>
+                  <option value="mr" ${p.preferredLanguage === 'mr' ? 'selected' : ''}>Marathi (मराठी)</option>
+                  <option value="ta" ${p.preferredLanguage === 'ta' ? 'selected' : ''}>Tamil (தமிழ்)</option>
+                  <option value="bn" ${p.preferredLanguage === 'bn' ? 'selected' : ''}>Bengali (বাংলা)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">City / Home Location</label>
+                <input name="pCity" value="${p.city}" class="w-full px-4 py-3 rounded-2xl bg-beige border border-[#E6DEC8] font-semibold text-charcoal" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Personal Identity & Memories</label>
+              <textarea name="pInfo" rows="3" class="w-full px-4 py-3 rounded-2xl bg-beige border border-[#E6DEC8] font-medium text-charcoal">${p.personalInfo}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Emergency Family Contact</label>
+              <input name="pEmergency" value="${p.emergencyContact}" class="w-full px-4 py-3 rounded-2xl bg-beige border border-[#E6DEC8] font-semibold text-charcoal" />
+            </div>
+            <button type="submit" class="px-6 py-3.5 rounded-2xl bg-sage hover:bg-sageDark text-white font-extrabold text-base shadow-sm">
+              Save & Sync
+            </button>
+          </form>
+        `;
+      } else if (state.caregiverTab === 'family') {
+        mainSectionHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-4">
+              <h2 class="text-xl font-extrabold text-charcoal">Connected Family Members</h2>
+              ${state.familyMembers
+                .map(
+                  (m) => `
+                <div class="bg-cream rounded-3xl p-5 border border-[#E6DEC8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div class="flex items-center gap-4">
+                    <div class="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border border-[#E6DEC8]">${getMemberPortraitHTML(m)}</div>
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h3 class="text-lg font-extrabold text-charcoal">${m.name}</h3>
+                        <span class="px-2.5 py-0.5 rounded-full bg-sageLight text-sageDark text-xs font-bold">${m.relationship}</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-beige text-charcoalMuted text-[11px] font-bold">${isMemberMale(m) ? '♂ Male' : '♀ Female'}</span>
+                      </div>
+                      <p class="text-sm text-charcoalMuted mt-1">${m.description}</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-2 shrink-0">
+                    <button onclick="playFamilyVoiceNote('${m.id}')" class="px-3.5 py-2 rounded-xl bg-sageLight text-sageDark text-xs font-extrabold">▶ Test Voice</button>
+                    <button onclick="deleteFamilyMember('${m.id}')" class="px-3.5 py-2 rounded-xl bg-beige text-charcoalMuted hover:text-charcoal text-xs font-bold">Remove</button>
+                  </div>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+
+            <form onsubmit="handleAddFamilyMember(event)" class="bg-cream rounded-3xl p-5 border border-[#E6DEC8] space-y-3.5 h-fit">
+              <h3 class="text-lg font-extrabold text-charcoal">+ Add Family Member</h3>
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Name *</label>
+                <input name="fName" placeholder="e.g., Aarav" required class="w-full px-3.5 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Relationship *</label>
+                  <input name="fRel" placeholder="e.g., Grandson" required class="w-full px-3.5 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Voice Type</label>
+                  <select name="fGender" class="w-full px-3 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold">
+                    <option value="female">Female Voice</option>
+                    <option value="male">Male Voice</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Illustrated Portrait</label>
+                <select name="fPortrait" class="w-full px-3.5 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold">
+                  <option value="family_woman">Warm Female Portrait</option>
+                  <option value="family_child">Grandchild Portrait</option>
+                  <option value="rahul">Male Portrait</option>
+                  <option value="neha">Daughter Portrait</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Or Upload Photo (Optional)</label>
+                <input name="fPhotoFile" type="file" accept="image/*" class="w-full text-xs text-charcoalMuted" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Description</label>
+                <textarea name="fDesc" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-beige border border-[#E6DEC8] text-sm"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Voice Note Message</label>
+                <textarea name="fVoice" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-beige border border-[#E6DEC8] text-sm"></textarea>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-2xl bg-sage hover:bg-sageDark text-white font-extrabold text-sm shadow-sm">
+                Add Family Member
+              </button>
+            </form>
+          </div>
+        `;
+      } else if (state.caregiverTab === 'routines') {
+        mainSectionHTML = `
+          <div class="space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div class="lg:col-span-2 space-y-3">
+                <h2 class="text-xl font-extrabold text-charcoal">Daily Voice-Guided Routines</h2>
+                ${state.routines
+                  .map(
+                    (r) => `
+                  <div class="bg-cream rounded-3xl p-4 sm:p-5 border border-[#E6DEC8] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-sageLight text-sageDark text-xs font-extrabold">${r.time}</span>
+                        <h3 class="text-lg font-extrabold text-charcoal">${r.title}</h3>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${r.status === 'completed' ? 'bg-sage text-white' : 'bg-beige text-charcoalMuted'}">${r.status}</span>
+                      </div>
+                      <p class="text-xs text-charcoalMuted mt-1">${r.steps.length} guided steps • ${r.frequency}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button onclick="simulateLiveReminderOnPatient('${r.id}')" class="px-3 py-2 rounded-xl bg-teal text-white text-xs font-bold">Trigger Now</button>
+                      <button onclick="toggleRoutineActive('${r.id}')" class="px-3 py-2 rounded-xl bg-beige text-charcoal text-xs font-bold">${r.isActive ? 'Active' : 'Paused'}</button>
+                      <button onclick="deleteRoutine('${r.id}')" class="px-3 py-2 rounded-xl bg-peachLight text-charcoal text-xs font-bold">Delete</button>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              <form onsubmit="handleAddRoutine(event)" class="bg-cream rounded-3xl p-5 border border-[#E6DEC8] space-y-3 h-fit">
+                <h3 class="text-lg font-extrabold text-charcoal">+ Create Guided Routine</h3>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Activity Name *</label>
+                  <input name="rTitle" required class="w-full px-3.5 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Time *</label>
+                    <input name="rTime" placeholder="05:30 PM" required class="w-full px-3.5 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Illustration</label>
+                    <select name="rIcon" class="w-full px-3 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold">
+                      <option value="water">Water Glass</option>
+                      <option value="breakfast">Warm Meal / Tea</option>
+                      <option value="walk">Gentle Walk</option>
+                      <option value="toothbrush">Brushing</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Steps (One per line) *</label>
+                  <textarea name="rSteps" rows="3" required class="w-full px-3.5 py-2 rounded-xl bg-beige border border-[#E6DEC8] text-sm"></textarea>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-sage hover:bg-sageDark text-white font-extrabold text-sm">Save Routine</button>
+              </form>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-4 border-t border-[#E6DEC8]">
+              <div class="lg:col-span-2 space-y-3">
+                <h2 class="text-xl font-extrabold text-charcoal">Caregiver-Managed Medicine Schedule</h2>
+                ${state.medicines
+                  .map(
+                    (m) => `
+                  <div class="bg-cream rounded-3xl p-4 sm:p-5 border border-[#E6DEC8] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-peachLight text-charcoal text-xs font-extrabold">${m.time}</span>
+                        <h3 class="text-lg font-extrabold text-charcoal">${m.name}</h3>
+                      </div>
+                      <p class="text-sm text-charcoalMuted mt-1">${m.instructions}</p>
+                      <p class="text-xs font-bold mt-1.5 ${m.acknowledged ? 'text-sageDark' : 'text-peach'}">
+                        ${m.acknowledged ? `✓ Acknowledged at ${m.acknowledgedAt}` : '⏳ Pending acknowledgement'}
+                      </p>
+                    </div>
+                    <button onclick="switchAppMode('patient'); setTimeout(() => triggerMedicineReminder('${m.id}'), 200);" class="px-3.5 py-2 rounded-xl bg-peach text-white text-xs font-extrabold shrink-0">Test Reminder</button>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              <form onsubmit="handleAddMedicine(event)" class="bg-cream rounded-3xl p-5 border border-[#E6DEC8] space-y-3 h-fit">
+                <h3 class="text-lg font-extrabold text-charcoal">+ Add Medicine Reminder</h3>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Medicine Name *</label>
+                  <input name="mName" required class="w-full px-3.5 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Time *</label>
+                  <input name="mTime" placeholder="08:30 PM" required class="w-full px-3.5 py-2.5 rounded-xl bg-beige border border-[#E6DEC8] text-sm font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-charcoalMuted mb-1">Instructions *</label>
+                  <textarea name="mInstructions" rows="2" required class="w-full px-3.5 py-2 rounded-xl bg-beige border border-[#E6DEC8] text-sm"></textarea>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-teal hover:opacity-95 text-white font-extrabold text-sm">Add Schedule</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col md:flex-row gap-6">
+          <aside class="w-full md:w-64 shrink-0">
+            <div class="bg-beige rounded-3xl p-3 border border-[#E6DEC8] flex md:flex-col gap-1.5 overflow-x-auto">
+              ${navItems
+                .map((item) => {
+                  const active = state.caregiverTab === item.id;
+                  return `
+                  <button onclick="setCaregiverTab('${item.id}')" class="px-4 py-3 rounded-2xl text-left text-sm font-extrabold whitespace-nowrap flex items-center gap-2.5 transition-all ${active ? 'bg-teal text-white shadow-sm' : 'text-charcoalMuted hover:bg-cream hover:text-charcoal'}">
+                    <span>${item.icon}</span><span>${item.label}</span>
+                  </button>
+                `;
+                })
+                .join('')}
+            </div>
+          </aside>
+          <section class="flex-1 min-w-0">${mainSectionHTML}</section>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      updateTopBarBadges();
+      const root = document.getElementById('app-root');
+      root.innerHTML = state.activeMode === 'patient' ? renderPatientInterface() : renderCaregiverDashboard();
+    }
+
+    document.documentElement.lang = state.patient.preferredLanguage || 'en';
+    renderApp();
+    refreshVoiceList();
+  </script>
+</body>
+</html>

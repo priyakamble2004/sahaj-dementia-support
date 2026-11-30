@@ -1,0 +1,9 @@
+services:
+  sahaj:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sahaj-app
+    ports:
+      - "3000:80"
+    restart: unless-stopped
