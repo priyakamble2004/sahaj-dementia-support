@@ -16,11 +16,3 @@
 *(Note: This frontend package relies on Tailwind CSS and Google Fonts via public CDNs, requiring internet access.)*
 
 ---
-## 🚀 Next Steps
-1. Save the above content into your `README.md` file.
-2. Push your changes to GitHub:
-   ```bash
-   git add README.md
-   git commit -m "Resolve README merge conflict and add Docker instructions"
-   git push -u origin main
-   ```
